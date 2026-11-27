@@ -188,7 +188,7 @@
     <div class="contexa-section">
         <h2>AI-Protected Resources</h2>
         <p>The following APIs are protected by <span class="annotation-tag">@Protectable</span> annotation.
-           Your legacy login is automatically bridged to Contexa via AuthBridge.
+           A resolver (LegacySubjectResolver) tells Contexa the user of your legacy session.
            AI analyzes every access and can <strong>CHALLENGE</strong> or <strong>BLOCK</strong> suspicious behavior.</p>
         <div class="contexa-actions">
             <button onclick="fetchProtected('/api/customers', 'result-panel')" class="btn-contexa primary">

@@ -1,6 +1,8 @@
 package io.contexa.contexaexamplelegacysystem.legacy.controller;
 
-import org.springframework.security.core.Authentication;
+import io.contexa.contexaexamplelegacysystem.legacy.filter.LegacyAuthFilter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,8 +15,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class LegacyAuthController {
 
     @GetMapping("/")
-    public String home(Authentication authentication) {
-        if (authentication != null && authentication.isAuthenticated()) {
+    public String home(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null && session.getAttribute(LegacyAuthFilter.SESSION_USER_KEY) != null) {
             return "redirect:/legacy/admin";
         }else{
             return "redirect:/legacy/login";

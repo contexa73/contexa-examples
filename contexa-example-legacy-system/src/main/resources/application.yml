@@ -1,6 +1,6 @@
-# This example keeps the legacy login: @EnableAISecurity(mode = SecurityMode.SANDBOX) means the application owns
-# sign-in (HOST_OWNED). LegacySecurityConfig declares the application's chain and puts the legacy session user into
-# the SecurityContext, which @Protectable needs.
+# This example keeps the legacy login: with @EnableAISecurity(mode = SecurityMode.SANDBOX) the application keeps its
+# sign-in, authorization and security settings. It declares no security chain, and LegacySubjectResolver tells
+# Contexa the user the legacy login left in the session, which @Protectable needs.
 server:
   port: 9090
 

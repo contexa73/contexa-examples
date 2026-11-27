@@ -10,6 +10,7 @@ public record LegacyUser(
         String username,
         String password,
         String displayName,
+        String email,
         Set<String> roles,
         String department,
         int accessLevel,

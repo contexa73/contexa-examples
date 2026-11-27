@@ -14,6 +14,7 @@ public class LegacyUserSession implements Serializable {
     private String userId;
     private String username;
     private String displayName;
+    private String email;
     private Set<String> roles;
     private LocalDateTime loginTime;
     private String loginIp;
@@ -24,12 +25,13 @@ public class LegacyUserSession implements Serializable {
 
     public LegacyUserSession() {}
 
-    public LegacyUserSession(String userId, String username, String displayName,
+    public LegacyUserSession(String userId, String username, String displayName, String email,
                               Set<String> roles, String loginIp, String authMethod,
                               String department, int accessLevel) {
         this.userId = userId;
         this.username = username;
         this.displayName = displayName;
+        this.email = email;
         this.roles = roles;
         this.loginTime = LocalDateTime.now();
         this.loginIp = loginIp;
@@ -45,6 +47,8 @@ public class LegacyUserSession implements Serializable {
     public void setUsername(String username) { this.username = username; }
     public String getDisplayName() { return displayName; }
     public void setDisplayName(String displayName) { this.displayName = displayName; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
     public Set<String> getRoles() { return roles; }
     public void setRoles(Set<String> roles) { this.roles = roles; }
     public LocalDateTime getLoginTime() { return loginTime; }

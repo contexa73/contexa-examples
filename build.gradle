@@ -12,9 +12,7 @@ allprojects {
     version = '0.0.1-SNAPSHOT'
 
     repositories {
-        // Contexa 0.1.0 comes from Maven Local (run `./gradlew publishToMavenLocal` in the contexa repository)
-        // or from Maven Central once it is published there.
-        mavenLocal()
+        // Contexa comes from Maven Central, the release these examples are written for.
         mavenCentral()
     }
 }
@@ -38,7 +36,9 @@ subprojects {
 
     dependencies {
         // The Contexa starter brings no model provider and no PgVector starter: add them (installation guide, step 1).
-        implementation 'ai.ctxa:spring-boot-starter-contexa:0.1.0'
+        implementation 'ai.ctxa:spring-boot-starter-contexa:0.2.0'
+        // The starter does not bring Spring Security: an application that turns Contexa on declares it.
+        implementation 'org.springframework.boot:spring-boot-starter-security'
         implementation platform('org.springframework.ai:spring-ai-bom:1.1.8')
         implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
         implementation 'org.springframework.ai:spring-ai-starter-vector-store-pgvector'

@@ -3,8 +3,7 @@ package io.contexa.contexaexamplelegacysystem.legacy.filter;
 import io.contexa.contexaexamplelegacysystem.legacy.model.LegacyUser;
 import io.contexa.contexaexamplelegacysystem.legacy.model.LegacyUserSession;
 import io.contexa.contexaexamplelegacysystem.legacy.service.LegacyUserService;
-import io.contexa.contexacommon.security.bridge.handoff.ContexaAuthBridge;
-import io.contexa.contexacommon.security.bridge.handoff.ContexaAuthHandoff;
+import io.contexa.contexacommon.security.bridge.subject.ContexaBridge;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,8 +16,6 @@ import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
-import java.time.ZoneOffset;
-import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.UUID;
 
@@ -83,7 +80,7 @@ public class LegacyAuthFilter implements Filter {
         if (apiToken != null && !apiToken.isBlank()) {
             LegacyUser user = userService.authenticateByToken(apiToken);
             if (user != null) {
-                createSession(request, response, user, "TOKEN");
+                createSession(request, user, "TOKEN");
                 chain.doFilter(request, response);
                 return;
             }
@@ -97,7 +94,7 @@ public class LegacyAuthFilter implements Filter {
         if (rememberMeCookie != null) {
             LegacyUser user = userService.authenticateByRememberMe(rememberMeCookie.getValue());
             if (user != null) {
-                createSession(request, response, user, "REMEMBER_ME");
+                createSession(request, user, "REMEMBER_ME");
                 chain.doFilter(request, response);
                 return;
             }
@@ -120,11 +117,12 @@ public class LegacyAuthFilter implements Filter {
 
         LegacyUser user = userService.authenticate(username, password);
         if (user == null) {
+            reportFailedSignIn(request, username);
             response.sendRedirect(request.getContextPath() + "/legacy/login?error=invalid");
             return;
         }
 
-        createSession(request, response, user, "FORM");
+        createSession(request, user, "FORM");
 
         // Set remember-me cookie if requested
         if ("on".equals(rememberMe)) {
@@ -149,6 +147,7 @@ public class LegacyAuthFilter implements Filter {
             LegacyUserSession userSession = (LegacyUserSession) session.getAttribute(SESSION_USER_KEY);
             if (userSession != null) {
                 log.info("[Legacy Auth] Logout: user={}", userSession.getUsername());
+                ContexaBridge.signedOut(request, userSession.getUserId());
             }
             session.removeAttribute(SESSION_USER_KEY);
         }
@@ -164,56 +163,31 @@ public class LegacyAuthFilter implements Filter {
 
     private void createSession(
             HttpServletRequest request,
-            HttpServletResponse response,
             LegacyUser user,
             String authMethod) {
         LegacyUserSession userSession = new LegacyUserSession(
-                user.userId(), user.username(), user.displayName(),
+                user.userId(), user.username(), user.displayName(), user.email(),
                 user.roles(), request.getRemoteAddr(), authMethod,
                 user.department(), user.accessLevel());
 
         HttpSession session = request.getSession(true);
+        request.changeSessionId();
         session.setAttribute(SESSION_USER_KEY, userSession);
-        handoffAuthenticatedPrincipal(request, response, userSession);
+        ContexaBridge.signedIn(request, LegacySubjectResolver.subjectOf(userSession));
 
         log.info("[Legacy Auth] Session created: user={}, method={}, roles={}",
                 user.username(), authMethod, user.roles());
     }
 
-    private void handoffAuthenticatedPrincipal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            LegacyUserSession userSession) {
-        try {
-            LinkedHashMap<String, Object> attributes = new LinkedHashMap<>();
-            attributes.put("principalId", userSession.getUserId());
-            attributes.put("displayName", userSession.getDisplayName());
-            attributes.put("department", userSession.getDepartment());
-            attributes.put("loginIp", userSession.getLoginIp());
-            attributes.put("accessLevel", userSession.getAccessLevel());
-            attributes.put("authenticationTime", userSession.getLoginTime().toInstant(ZoneOffset.UTC));
-            attributes.put("bridgeAuthenticationSource", "LEGACY_FILTER_HANDOFF");
-            attributes.put("authMethod", userSession.getAuthMethod());
-
-            ContexaAuthHandoff handoff = ContexaAuthHandoff
-                    .of(userSession, userSession.getRoles(), attributes)
-                    .withAuthenticationType(userSession.getAuthMethod())
-                    .withAuthenticationAssurance(resolveAuthenticationAssurance(userSession.getAuthMethod()))
-                    .withMfaVerified(false);
-            ContexaAuthBridge.handoff(request, response, handoff);
-        } catch (Exception ex) {
-            log.error("[Legacy Auth] Failed to handoff authenticated principal to Contexa bridge.", ex);
+    /**
+     * Tells Contexa that a form sign-in failed, under the user id {@link LegacySubjectResolver} names the user with,
+     * so the decisions count it as a failed sign-in of that user. A login name nobody has names no user to count.
+     */
+    private void reportFailedSignIn(HttpServletRequest request, String username) {
+        LegacyUser known = userService.findByUsername(username);
+        if (known != null) {
+            ContexaBridge.signInFailed(request, known.userId());
         }
-    }
-
-    private String resolveAuthenticationAssurance(String authMethod) {
-        if ("TOKEN".equalsIgnoreCase(authMethod)) {
-            return "HIGH";
-        }
-        if ("REMEMBER_ME".equalsIgnoreCase(authMethod)) {
-            return "LOW";
-        }
-        return "STANDARD";
     }
 
     private boolean isPublicPath(String path) {

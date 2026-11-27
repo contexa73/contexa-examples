@@ -15,7 +15,7 @@ import java.util.Map;
  * but annotated with @Protectable so Contexa monitors them.
  * <p>
  * Legacy auth (LegacyAuthFilter) handles authentication.
- * Contexa AuthBridge reads legacy session and enables AI analysis.
+ * LegacySubjectResolver tells Contexa the user of the legacy session, and Contexa analyzes the call for that user.
  * If AI detects anomaly -> CHALLENGE/BLOCK via Contexa MFA/Zero Trust.
  */
 @RestController
