@@ -36,7 +36,7 @@ subprojects {
 
     dependencies {
         // The Contexa starter brings no model provider and no PgVector starter: add them (installation guide, step 1).
-        implementation 'ai.ctxa:spring-boot-starter-contexa:0.2.0'
+        implementation 'ai.ctxa:spring-boot-starter-contexa:0.2.1'
         // The starter does not bring Spring Security: an application that turns Contexa on declares it.
         implementation 'org.springframework.boot:spring-boot-starter-security'
         implementation platform('org.springframework.ai:spring-ai-bom:1.1.8')
