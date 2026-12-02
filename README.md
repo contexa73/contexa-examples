@@ -45,8 +45,8 @@ Contexa creates its tables and default data there. Give each example its own dat
 
 ### The Contexa starter
 
-The modules depend on `ai.ctxa:spring-boot-starter-contexa:0.2.1` from Maven Central (the root `build.gradle`). The
-[release notes](https://github.com/contexa-security/contexa/releases/tag/v0.2.1) list what changed since 0.2.0; 0.2.1 has no breaking changes.
+The modules depend on `ai.ctxa:spring-boot-starter-contexa:0.3.0` from Maven Central (the root `build.gradle`), which
+runs on Spring Boot 4.x and Spring AI 2.1.
 
 ## Running an example
 

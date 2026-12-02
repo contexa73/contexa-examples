@@ -44,7 +44,7 @@ public class LocalScenarioChatModelConfig {
         }
 
         @Override
-        public ChatOptions getDefaultOptions() {
+        public ChatOptions getOptions() {
             return ChatOptions.builder()
                     .model("contexa-local-scenario")
                     .temperature(0.0)

@@ -2,7 +2,10 @@ server:
   port: ${SCENARIO_PORT:19088}
   servlet:
     context-path: /customer-app
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 contexa:
   infrastructure:
