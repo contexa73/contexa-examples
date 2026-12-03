@@ -1,6 +1,5 @@
 package io.contexa.example.identitydsl.config;
 
-import io.contexa.contexacore.security.AISessionSecurityContextRepository;
 import io.contexa.contexaiam.security.xacml.pep.CustomDynamicAuthorizationManager;
 import io.contexa.contexaidentity.security.core.config.PlatformConfig;
 import io.contexa.contexaidentity.security.core.dsl.IdentityDslRegistry;
@@ -25,7 +24,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 public class SecurityConfig {
 
     private final CustomDynamicAuthorizationManager customDynamicAuthorizationManager;
-    private final AISessionSecurityContextRepository aiSessionSecurityContextRepository;
 
     @Bean
     public PlatformConfig platformDslConfig(IdentityDslRegistry<HttpSecurity> registry) throws Exception {
@@ -36,9 +34,7 @@ public class SecurityConfig {
                     .authorizeHttpRequests(authReq -> authReq
                             .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                             .anyRequest().access(customDynamicAuthorizationManager)
-                    )
-                    .securityContext(sc ->
-                            sc.securityContextRepository(aiSessionSecurityContextRepository));
+                    );
         };
 
         // The REST flow takes /api/** only and is ordered first; the form flow takes every other request.
