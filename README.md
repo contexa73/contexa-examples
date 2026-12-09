@@ -92,5 +92,10 @@ Sign in with `admin` / `1111` unless noted.
 ## Build
 
 ```bash
+# Compiles and packages all modules (without requiring a running PostgreSQL instance)
+./gradlew build -x test
+
+# Runs full build including Spring context tests (requires PostgreSQL started above;
+# if using contexa's docker-compose.yml, set CONTEXA_DB_PASSWORD to match)
 ./gradlew build
 ```
