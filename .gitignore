@@ -35,3 +35,12 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Secrets / Local Env ###
+.env
+.env.*
+*API_KEY*
+*APIKEY*
+*.p12
+!**/example-jwk.p12
+*.jks
