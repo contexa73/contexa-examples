@@ -33,7 +33,7 @@ public class SecurityConfig {
             http
                     .csrf(AbstractHttpConfigurer::disable)
                     .authorizeHttpRequests(authReq -> authReq
-                            .requestMatchers("/css/**", "/js/**", "/api/auth/**", "/test/**").permitAll()
+                            .requestMatchers("/css/**", "/js/**", "/api/auth/**", "/api/health", "/api/token-test/refresh", "/test/**").permitAll()
                             .requestMatchers("/oauth2/**", "/.well-known/**").permitAll()
                             .anyRequest().access(customDynamicAuthorizationManager)
                     );

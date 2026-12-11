@@ -45,6 +45,7 @@ public class SecurityConfig {
                     .authorizeHttpRequests(authReq -> authReq
                             .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                             .requestMatchers("/", "/api/health").permitAll()
+                            .requestMatchers("/admin/dashboard", "/admin/api/**").hasRole("ADMIN")
                             .anyRequest().access(customDynamicAuthorizationManager)
                     );
         };
@@ -61,6 +62,7 @@ public class SecurityConfig {
                                         .defaultSuccessUrl("/admin/dashboard")))
                         .passkey(Customizer.withDefaults())
                         .ott(Customizer.withDefaults())
+                        .requiredFactors(1)
                         .order(60)
                 ).session(Customizer.withDefaults())
 

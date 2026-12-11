@@ -86,6 +86,7 @@
         </div>
         <div class="header-right">
             <span class="badge">Port 8081</span>
+            <a href="/contexa/admin" target="_blank" rel="noopener">Admin Console</a>
             <a th:href="@{/logout}">Logout</a>
         </div>
     </header>
@@ -146,6 +147,7 @@
         </div>
     </div>
 
+    <script th:src="@{/js/contexa-mfa-sdk.js}"></script>
     <script th:src="@{/js/quickstart-test.js}"></script>
 </body>
 </html>

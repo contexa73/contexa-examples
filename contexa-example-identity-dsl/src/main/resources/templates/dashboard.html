@@ -24,12 +24,12 @@
         <h3>Identity DSL Configuration</h3>
         <ul>
             <li>Global HTTP Customizer &mdash; CSRF disabled, static resources excluded</li>
-            <li>MFA &mdash; Form login (primary) + Passkey (secondary)</li>
+            <li>Authentication Flows &mdash; Form login (<code>/login</code>) and REST JSON login (<code>POST /api/login</code>)</li>
             <li>Session &mdash; Default session management</li>
             <li>Authorization &mdash; CustomDynamicAuthorizationManager</li>
         </ul>
     </div>
 
-    <p><a href="/api/profile">View API Profile</a> | <a href="/logout">Logout</a></p>
+    <p><a href="/api/profile">View API Profile</a> | <a href="/contexa/admin" target="_blank" rel="noopener">Contexa Admin Console</a> | <a href="/logout">Logout</a></p>
 </body>
 </html>

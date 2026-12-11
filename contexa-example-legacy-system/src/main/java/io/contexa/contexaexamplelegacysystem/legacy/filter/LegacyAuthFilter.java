@@ -101,6 +101,12 @@ public class LegacyAuthFilter implements Filter {
         }
 
         // Protected path without authentication
+        if (isProtectedApiPath(path)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json");
+            response.getWriter().write("{\"error\":\"Authentication required\"}");
+            return;
+        }
         if (isProtectedPath(path)) {
             response.sendRedirect(request.getContextPath() + "/legacy/login");
             return;
@@ -204,6 +210,10 @@ public class LegacyAuthFilter implements Filter {
 
     private boolean isProtectedPath(String path) {
         return path.startsWith("/legacy/") && !path.equals("/legacy/login");
+    }
+
+    private boolean isProtectedApiPath(String path) {
+        return path.startsWith("/api/customers");
     }
 
     private Cookie findCookie(HttpServletRequest request, String name) {

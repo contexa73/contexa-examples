@@ -50,6 +50,7 @@ public class SecurityConfig {
                                         .defaultSuccessUrl("/dashboard")))
                         .ott(Customizer.withDefaults())
                         .passkey(Customizer.withDefaults())
+                        .requiredFactors(1)
                         .mfaPage(page -> page
                                 .ottPages("/custom/mfa/ott/request-code-ui", "/custom/mfa/challenge/ott")
                                 .passkeyChallengePages("/custom/challenge/passkey")))

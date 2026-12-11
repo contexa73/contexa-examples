@@ -33,6 +33,7 @@ public class SecurityConfig {
                     .csrf(AbstractHttpConfigurer::disable)
                     .authorizeHttpRequests(authReq -> authReq
                             .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                            .requestMatchers("/api/health").permitAll()
                             .anyRequest().access(customDynamicAuthorizationManager)
                     );
         };
@@ -50,7 +51,7 @@ public class SecurityConfig {
                 .form(form -> form
                         .order(100)
                         .loginPage("/login")
-                        .defaultSuccessUrl("/"))
+                        .defaultSuccessUrl("/dashboard"))
                 .session(Customizer.withDefaults())
                 .build();
     }

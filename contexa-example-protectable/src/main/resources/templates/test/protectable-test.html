@@ -98,6 +98,7 @@
         </div>
         <div class="header-right">
             <span class="badge">Port 8082</span>
+            <a href="/contexa/admin" target="_blank" rel="noopener">Admin Console</a>
             <a th:href="@{/logout}">Logout</a>
         </div>
     </header>
@@ -152,8 +153,9 @@
                         <div class="path">POST /api/orders</div>
                         <div class="desc">createOrder() - Waits for AI decision before processing. Compare response time with async.</div>
                         <div class="input-row">
+                            <input type="number" id="input-create-customer" placeholder="Customer ID" value="1" style="max-width:95px">
                             <input type="text" id="input-product" placeholder="Product name" value="Laptop">
-                            <input type="number" id="input-quantity" placeholder="Qty" value="1" style="max-width:60px">
+                            <input type="number" id="input-amount" placeholder="Amount" value="1299.99" step="0.01" style="max-width:105px">
                         </div>
                         <button class="btn btn-sync" onclick="App.createOrder()">Create Order (Sync)</button>
                     </div>
@@ -199,6 +201,7 @@
         </div>
     </div>
 
+    <script th:src="@{/js/contexa-mfa-sdk.js}"></script>
     <script th:src="@{/js/protectable-test.js}"></script>
 </body>
 </html>

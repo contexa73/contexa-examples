@@ -6,6 +6,9 @@ server:
 spring:
   application:
     name: contexa-example-identity-mfa-multi
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
 
 contexa:
   infrastructure:
@@ -35,8 +38,23 @@ contexa:
     embedding:
       ollama:
         model: mxbai-embed-large
+    model-capabilities:
+      ollama:
+        context-length: 8192
   security:
+    zerotrust:
+      # ENFORCE actively enforces AI decisions across both Admin and User MFA flows.
+      mode: ENFORCE
+      agent:
+        flight:
+          wait: 120s
+    plane:
+      llm-timeout:
+        provider-call-timeout-ms: 120000
     tiered:
+      layer1:
+        timeout:
+          llm-ms: 120000
       layer2:
         # The whole Layer 2 analysis. A local 8B model on one GPU takes 10-40 s a call and Layer 2 may make two
         # calls, so the default 30 s would leave decisions held for review (docs: Decision Tuning).

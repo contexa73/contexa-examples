@@ -105,9 +105,10 @@
     }
 
     function createOrder() {
-        var product = document.getElementById('input-product').value || 'Laptop';
-        var quantity = parseInt(document.getElementById('input-quantity').value) || 1;
-        var body = { product: product, quantity: quantity };
+        var customerId = parseInt(document.getElementById('input-create-customer').value, 10) || 1;
+        var productName = document.getElementById('input-product').value || 'Laptop';
+        var amount = parseFloat(document.getElementById('input-amount').value) || 1299.99;
+        var body = { customerId: customerId, productName: productName, amount: amount };
         callApi('POST', '/api/orders', body, 'Pattern 3: Sync - createOrder()');
     }
 

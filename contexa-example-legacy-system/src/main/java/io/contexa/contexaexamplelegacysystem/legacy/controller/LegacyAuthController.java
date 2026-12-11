@@ -18,7 +18,7 @@ public class LegacyAuthController {
     public String home(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session != null && session.getAttribute(LegacyAuthFilter.SESSION_USER_KEY) != null) {
-            return "redirect:/legacy/admin";
+            return "redirect:/legacy/dashboard";
         }else{
             return "redirect:/legacy/login";
         }

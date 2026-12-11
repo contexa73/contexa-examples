@@ -3,15 +3,15 @@
 Seven Spring Boot applications that show how Contexa is added to an application, from the smallest setup to a legacy
 system that keeps its own login. Each module runs on its own.
 
-| Module | Port | Who owns sign-in | What it shows |
-|---|---|---|---|
-| `contexa-example-quickstart` | 8081 | Contexa | The smallest setup: `@EnableAISecurity` and one `@Protectable` endpoint |
-| `contexa-example-protectable` | 8082 | Contexa | The four ways to use `@Protectable` (asynchronous, owner check, synchronous, both) |
-| `contexa-example-identity-dsl` | 8083 | Contexa | The authentication DSL: a form flow and a REST (JSON) flow side by side |
-| `contexa-example-identity-mfa` | 8087 | Contexa | MFA with your own login, one-time code and passkey pages |
-| `contexa-example-identity-mfa-multi` | 8088 | Contexa | Two independent MFA flows under `/admin` and `/user` |
-| `contexa-example-identity-oauth2` | 8089 | Contexa | OAuth2 tokens after a form login, called with a Bearer token |
-| `contexa-example-legacy-system` | 9090 | The application | A legacy login kept as it is, with Contexa watching `@Protectable` APIs |
+| Module | Port | Default Mode | Who owns sign-in | What it shows |
+|---|---|---|---|---|
+| `contexa-example-quickstart` | 8081 | `SHADOW` | Contexa | Minimal `@EnableAISecurity` + `@Protectable` starter |
+| `contexa-example-protectable` | 8082 | `ENFORCE` | Contexa | Four `@Protectable` patterns (async, `ownerField`, `sync=true`, both) with live enforcement |
+| `contexa-example-identity-dsl` | 8083 | `SHADOW` | Contexa | Form flow and REST (JSON) flow side by side |
+| `contexa-example-identity-mfa` | 8087 | `ENFORCE` | Contexa | Custom MFA (OTT + Passkey) + `@Protectable` live MFA step-up enforcement |
+| `contexa-example-identity-mfa-multi` | 8088 | `ENFORCE` | Contexa | Independent `/admin` and `/user` MFA flows with RBAC + `@Protectable` |
+| `contexa-example-identity-oauth2` | 8089 | `ENFORCE` | Contexa | Stateless OAuth2 JWT Bearer authentication + `@Protectable` enforcement |
+| `contexa-example-legacy-system` | 9090 | `SHADOW` | The application | Legacy login kept untouched (`SANDBOX` + `ContexaSubjectResolver`); switch 1 line to `ENFORCE` for live `/contexa/step-up` |
 
 The documentation of every example: <https://docs.ctxa.ai/docs/install/examples.html>
 
@@ -55,8 +55,9 @@ runs on Spring Boot 4.x and Spring AI 2.1.
 ```
 
 Replace the module name with any of the seven. The Ollama address defaults to `http://localhost:11434`; set
-`OLLAMA_BASE_URL` to use another one. A local model answers slower than a hosted one, so the examples give the
-Layer 2 analysis 120 seconds (`contexa.security.tiered.layer2.timeout-ms`, 30 seconds by default).
+`OLLAMA_BASE_URL` to use another one (it applies to both chat and embedding requests). A local 8B model answers slower
+than a hosted one, so every example sets the Ollama context length to `8192` and raises the provider call, Layer 1,
+Layer 2, and synchronous `@Protectable` decision-wait timeouts to `120` seconds (`120000` ms / `120s`).
 
 ### Local values only
 
@@ -73,21 +74,71 @@ So that the examples start as they are, their `application.yml` carries values t
 
 Sign in with `admin` / `1111` unless noted.
 
-- **quickstart** — open <http://localhost:8081/test/quickstart>, then `GET /api/hello`. The decision is recorded in
-  SHADOW mode: Contexa decides, records and does not block.
-- **protectable** — open <http://localhost:8082/test/protectable>. `GET /api/orders` and
-  `GET /api/orders/customer/{id}` are decided after the response; `POST /api/orders` and `DELETE /api/orders/{id}`
-  wait for the decision.
+- **Modules starting in `SHADOW` mode (`quickstart`, `identity-dsl`, `legacy-system`)**: Contexa evaluates every
+  `@Protectable` call with the real LLM and logs the verdict, reasoning, and what `ENFORCE` would do — without
+  blocking your requests yet. Change `contexa.security.zerotrust.mode: ENFORCE` (or switch in `/contexa/admin`) to
+  activate live enforcement.
+- **Modules starting in `ENFORCE` mode (`protectable`, `identity-mfa`, `identity-mfa-multi`, `identity-oauth2`)**:
+  Contexa actively enforces the real AI verdict:
+  - `ALLOW`: access proceeds (and subsequent same-context async calls reuse the active `ALLOW` without calling the LLM again).
+  - `CHALLENGE`: redirects/challenges for step-up verification (custom MFA in `identity-mfa`, `/contexa/step-up` in `legacy-system`, or `401 ZERO_TRUST_CHALLENGE` in apps without an MFA flow).
+  - `BLOCK` / `ESCALATE`: blocks access (`403` / `/contexa/zero-trust/blocked`) or holds for review (`423` / `/contexa/zero-trust/analysis-pending`).
+
+### Reading the runtime console log (works in any app, no demo UI needed)
+
+When you embed Contexa into your own Spring Boot application and annotate any Spring bean method with `@Protectable`,
+watch these four `[Contexa]` log prefixes in the server console:
+
+1. `[Contexa][Protectable]` — confirms AOP intercepted the call (`resource`, `path`, `user`, `SYNC`/`ASYNC`, `mode`), or explains why a new LLM call was skipped (`Reused active decision` / `rapid re-entry window`).
+2. `[Contexa][Decision]` — prints the real AI verdict (`action`), enforcement outcome, `latencyMs`, `reasonCodes`, `reasoning` summary, and the exact runtime `effect`.
+3. `[Contexa][Enforce]` — logs every live enforcement action (`CHALLENGE` step-up redirect/401, `BLOCK` 403, `ESCALATE` 423).
+4. `[Contexa][StepUp]` — logs step-up code issuance (`[StepUp][OTT]` in local dev without SMTP) and `CHALLENGE -> ALLOW` resolution after verification succeeds.
+
+### Adopting `@Protectable` in your own application
+
+- Place `@Protectable` (or `@Protectable(sync = true)`) on a **`public`, non-`final` method of a Spring bean** (`@Service`, `@RestController`, or class-level `@Protectable`).
+- Because Spring AOP proxies intercept bean invocations, **avoid self-invocation (`this.protectedMethod()`)**, `private`/`static`/`final` methods, and non-bean `new Foo()` instances.
+- Every `@Protectable` call in `SHADOW`/`ENFORCE` mode requires an authenticated user (`SecurityContext` in `FULL` mode, or a `ContexaSubjectResolver` bean in `SANDBOX` mode).
+- Use `@Protectable` (async, default) for fast reads where the decision applies from the next request; use `@Protectable(sync = true)` for sensitive writes/exports where execution must wait for the AI decision before running.
+- Include `/js/contexa-mfa-sdk.js` in browser pages that call protected APIs via `fetch()`/`XMLHttpRequest` so `ENFORCE` `CHALLENGE`/`BLOCK`/`ESCALATE` responses automatically navigate to the step-up or decision screen.
+
+### Module walkthroughs
+
+- **quickstart** — open <http://localhost:8081/test/quickstart>, then `GET /api/hello`. Runs in `SHADOW` by default;
+  watch `[Contexa][Protectable]` and `[Contexa][Decision]` in the server console, then switch `mode: ENFORCE` to see
+  live enforcement.
+- **protectable** — open <http://localhost:8082/test/protectable>. Runs in `ENFORCE` mode: `GET /api/orders` and
+  `GET /api/orders/customer/{id}` are async (1st request returns immediately, verdict applies from next request);
+  `POST /api/orders` and `DELETE /api/orders/{id}` are `sync=true` (waits for AI verdict before mutating the DB).
 - **identity-dsl** — the form flow at <http://localhost:8083/login>, or the REST flow:
   `POST /api/login` with `{"username":"admin","password":"1111"}`, then `GET /api/profile`.
-- **identity-mfa** — <http://localhost:8087/customLogin>; after the password, the one-time code page follows.
-- **identity-mfa-multi** — <http://localhost:8088/>: administrators sign in at `/admin/mfa/login` (passkey, or a
-  one-time code before a passkey is registered), users at `/user/mfa/login` (one-time code).
-- **identity-oauth2** — <http://localhost:8089/login>; after sign-in the token test page `/test/token` calls
-  `/api/token-test/*` with the access token. The keys are published at `/oauth2/jwks`.
+- **identity-mfa** — <http://localhost:8087/customLogin>; after the password, verify with the console `[OTT]` code.
+  On `/dashboard`, call `/api/protected/report` (async) or `/api/protected/transfer` (`sync=true`) in `ENFORCE` mode;
+  a `CHALLENGE` triggers this app's custom MFA step-up flow and unlocks access upon verification.
+- **identity-mfa-multi** — <http://localhost:8088/>: administrators sign in at `/admin/mfa/login` (passkey or OTT) and
+  can reach `/admin/dashboard` and `/admin/api/audit` (`@Protectable`, under the `/admin/**` flow matcher); users sign in at `/user/mfa/login` (OTT) and
+  receive `403` on admin endpoints.
+- **identity-oauth2** — <http://localhost:8089/login>; after sign-in `/test/token` tests Bearer token validation,
+  userinfo, refresh, and `@Protectable` endpoints (`/api/security-test/normal|sensitive|critical/{id}`) in `ENFORCE`
+  mode. Keys are published at `/oauth2/jwks`.
 - **legacy-system** — <http://localhost:9090/legacy/login> with the legacy accounts (`admin` / `admin123`,
-  `kim_manager` / `manager123`, `park_dev` / `dev123`, `lee_analyst` / `analyst123`). `GET /api/customers` is decided
-  after the response and `GET /api/customers/export` waits for the decision; both are `@Protectable`.
+  `kim_manager` / `manager123`, `park_dev` / `dev123`, `lee_analyst` / `analyst123`). Starts in `SHADOW` to verify zero
+  impact on the legacy login/RBAC/H2 DB; switch `mode: ENFORCE` to see live `CHALLENGE` redirect to `/contexa/step-up`,
+  enter the `[StepUp][OTT]` code from the server console, and verify access is restored.
+
+## Troubleshooting
+
+- **Database password mismatch with Contexa's `docker-compose.yml`**: the examples default to `contexa` / `contexa`,
+  whereas `contexa/docker-compose.yml` defaults to `contexa` / `contexa1234!@#`. Set `CONTEXA_DB_PASSWORD` (and
+  `CONTEXA_DB_URL` if using a non-5432 port) to match your PostgreSQL instance.
+- **`vector` extension missing**: Contexa requires pgvector (`CREATE EXTENSION IF NOT EXISTS vector;`). Use the
+  `pgvector/pgvector:pg16` (or newer) image or install the `pgvector` package on PostgreSQL.
+- **One-time code (OTT) email not received in MFA examples**: no mail server is required locally. Look for the
+  `[OTT]` log line in the running terminal output and enter that code on the verification page.
+- **Slow first Ollama response**: the first request loads `qwen3:8b` into memory. Make sure both `qwen3:8b` and
+  `mxbai-embed-large` are pulled (`ollama list`) and Ollama is reachable at `OLLAMA_BASE_URL`.
+- **Running multiple examples**: give each example a separate PostgreSQL database (`CONTEXA_DB_URL`) so sample tables
+  and policies do not collide across examples.
 
 ## Build
 

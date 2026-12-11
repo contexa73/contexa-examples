@@ -155,6 +155,7 @@
         <span class="badge badge-role" th:each="role : ${user.roles}" th:text="${role}">ROLE</span>
         <span class="badge badge-dept" th:text="${user.department}">DEPT</span>
         <span class="badge badge-method" th:text="${user.authMethod}">AUTH</span>
+        <a href="/contexa/admin" target="_blank" rel="noopener" class="btn-logout" style="border-color:rgba(93,164,224,0.4);background:rgba(93,164,224,0.12);color:#93c5fd;">Admin Console</a>
         <a href="/legacy/logout" class="btn-logout">Logout</a>
     </div>
 </div>
@@ -254,7 +255,7 @@ function fetchProtected(url, panelId) {
                 if (Array.isArray(data)) {
                     renderTable(panel, data);
                 } else {
-                    panel.innerHTML = '<div class="result-header"><span class="status-ok">ALLOW</span><span>HTTP 200</span></div>' +
+                    panel.innerHTML = '<div class="result-header"><span class="status-ok">HTTP 200 OK</span><span>See server log for Contexa decision</span></div>' +
                         '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
                 }
             });
@@ -267,11 +268,11 @@ function fetchProtected(url, panelId) {
 
 function renderTable(panel, data) {
     if (data.length === 0) {
-        panel.innerHTML = '<div class="status-ok">ALLOW - Empty result</div>';
+        panel.innerHTML = '<div class="status-ok">HTTP 200 OK - Empty result</div>';
         return;
     }
     var keys = Object.keys(data[0]);
-    var html = '<div class="result-header"><span class="status-ok">ALLOW</span><span>' + data.length + ' records</span></div>';
+    var html = '<div class="result-header"><span class="status-ok">HTTP 200 OK</span><span>' + data.length + ' records (see server log for Contexa decision)</span></div>';
     html += '<table><thead><tr>';
     keys.forEach(function(k) { html += '<th>' + k + '</th>'; });
     html += '</tr></thead><tbody>';
