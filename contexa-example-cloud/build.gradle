@@ -1,0 +1,39 @@
+// Shared dependencies (spring-boot-starter-contexa:0.3.0, security, ollama, pgvector, webmvc,
+// data-jpa, postgresql, lombok, spring-ai-bom:2.1.0, and test starter) are declared in the root build.gradle.
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // Distributed infrastructure (Redis, Redisson, Redis-backed StateMachine, Kafka)
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.redisson:redisson:4.8.0'
+    implementation 'org.springframework.statemachine:spring-statemachine-data-redis:4.0.2'
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+
+    // One-time token (OTT) email delivery
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+
+    // OAuth2 Authorization Server, Resource Server, and Client
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation 'org.springframework.security:spring-security-oauth2-authorization-server'
+
+    // Passkey / WebAuthn
+    implementation 'org.springframework.security:spring-security-webauthn'
+    implementation 'com.webauthn4j:webauthn4j-core:0.31.11.RELEASE'
+
+    // Optional hosted LLM providers (activated via the 'anthropic' Spring profile)
+    implementation 'org.springframework.ai:spring-ai-starter-model-anthropic'
+    implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+
+    // Prometheus metrics endpoint (/actuator/prometheus)
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+
+    // Align junit-platform-launcher with Spring Boot's JUnit Platform BOM on Gradle 8.x
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Keep only the executable boot JAR in build/libs so Dockerfile COPY matches a single artifact.
+tasks.named('jar') {
+    enabled = false
+}

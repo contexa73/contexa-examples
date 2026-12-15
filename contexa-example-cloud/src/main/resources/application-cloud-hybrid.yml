@@ -1,0 +1,7 @@
+# Hybrid auth profile: REST API (/api/login + Bearer token requests) uses OAuth2 HEADER transport,
+# while browser pages fall through to the MFA session chain.
+contexa:
+  auth:
+    state-type: OAUTH2
+    token-transport-type: HEADER
+    oauth2-server-mode: COMBINED

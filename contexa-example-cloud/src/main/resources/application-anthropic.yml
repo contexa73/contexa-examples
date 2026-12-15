@@ -1,0 +1,43 @@
+# Hosted LLM profile: Anthropic Claude (Layer 1: claude-haiku-5-5, Layer 2: claude-sonnet-5-5)
+# paired with OpenAI text-embedding-3-small (1536 dimensions).
+# Note: Ollama's mxbai-embed-large uses 1024 dimensions; when switching LLM profiles, start with a fresh
+# PostgreSQL volume (docker compose down -v) so ctxa_vector_store is created with matching dimensions.
+spring:
+  ai:
+    model:
+      chat: anthropic
+      embedding: openai
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+      chat:
+        model: claude-haiku-5-5
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      embedding:
+        model: text-embedding-3-small
+
+contexa:
+  llm:
+    selection:
+      chat:
+        mode: FIXED
+        priority: anthropic
+      embedding:
+        mode: FIXED
+        priority: openai
+    gate:
+      servers:
+        # Keeps concurrency appropriate even when ANTHROPIC_BASE_URL points to a local/private proxy.
+        anthropic-proxy:
+          base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+          max-concurrent: ${ANTHROPIC_MAX_CONCURRENT:16}
+          one-model-at-a-time: false
+  security:
+    tiered:
+      llm:
+        layer1:
+          model: claude-haiku-5-5
+        layer2:
+          model: claude-sonnet-5-5

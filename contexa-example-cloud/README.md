@@ -1,0 +1,123 @@
+# Contexa Cloud Example
+
+Distributed two-node Spring Boot example running Contexa in `contexa.infrastructure.mode=distributed` and
+`contexa.security.zerotrust.mode=ENFORCE` behind an Nginx reverse proxy on port `8090`.
+
+## Architecture
+
+```text
+Browser / API client (http://localhost:8090)
+        │
+        ▼
+  nginx (:8090)  ── adds X-LB-Upstream, forwards X-Forwarded-*
+   ├── /webauthn/register/options ──────────────► app-1 (:8080)
+   ├── /webauthn/register         ──────────────► app-2 (:8080)  (cross-node registration check)
+   ├── /(login|mfa|api/mfa|webauthn/authenticate|contexa/admin) ► app-1 (:8080)  (sticky ceremony)
+   └── / (OAuth2 round-robin / JSESSIONID-only sticky) ──► app-1 (:8080)  |  app-2 (:8080)
+                                           └────┬────┘
+                     ┌──────────────────────────┼──────────────────────────┐
+                     ▼                          ▼                          ▼
+            PostgreSQL + pgvector        Redis + Redisson             Kafka (KRaft)
+              (IAM, JWK, vectors)    (locks, MFA, decisions)        (security events)
+                                                                           │
+                                                                    Mailpit (SMTP / :8025)
+```
+
+Every container declares an explicit `mem_limit` in `docker-compose.yml`:
+`postgres` (`1g`), `redis` (`512m`), `kafka` (`1g`), `mailpit` (`256m`), `app-1` (`1536m`), `app-2` (`1536m`),
+and `nginx` (`256m`).
+
+Every HTTP response carries `X-Contexa-Node` (`app-1` or `app-2`) from `NodeHeaderFilter` alongside
+`X-LB-Upstream` from Nginx.
+
+## Prerequisites
+
+- Java 21 LTS (see the Windows JDK 21.0.7 note below)
+- Docker with Docker Compose v2
+- For the default `ollama` profile: Ollama reachable from Docker at `OLLAMA_BASE_URL`
+  (defaults to `http://host.docker.internal:11434`) with `qwen3:8b` and `mxbai-embed-large` pulled
+
+> **Windows JDK 21.0.7 warning:** Contexa enables virtual threads (`spring.threads.virtual.enabled=true`).
+> JDK `21.0.7` on Windows has a known `Continuation.thaw` / virtual-thread stability issue under load; use the
+> latest JDK 21 LTS patch release when building or running outside Docker.
+
+## Build and start
+
+1. Build the executable boot JAR from the repository root:
+
+   ```bash
+   ./gradlew :contexa-example-cloud:bootJar
+   ```
+
+2. (Optional) Copy `.env.example` to `.env` inside `contexa-example-cloud/` to customize ports, profiles, or keys.
+
+3. Start the full 7-container stack:
+
+   ```bash
+   cd contexa-example-cloud
+   docker compose up -d --build
+   ```
+
+4. Open <http://localhost:8090> (redirects to `/dashboard`, then signs in via `/login` with the local sample
+   account `admin` / `1111`).
+
+5. Inspect outgoing one-time token (OTT) emails in Mailpit at <http://localhost:8025>.
+
+## Endpoints
+
+| Path | Method | Protection | Purpose |
+|---|---|---|---|
+| `/api/health` | `GET` | Public | Liveness/readiness check (returns node ID) |
+| `/api/whoami` | `GET` | Authenticated | Caller identity, authorities, node ID, `X-Forwarded-For`, active profiles |
+| `/api/reports` | `GET` | `@Protectable` (async) | Real Contexa AI evaluation shared across nodes |
+| `/api/transfers` | `POST` | `@Protectable(sync = true)` | Synchronous real AI verdict before execution |
+| `/api/echo` | `POST` | Authenticated | Echoes request JSON (useful for CSRF and routing checks) |
+| `/` , `/dashboard` | `GET` | Authenticated (`/dashboard`) | Dark UI with node metadata, CSRF tags, `contexa-mfa-sdk.js`, and probe buttons |
+
+## Switching LLM profiles (`ollama` vs `anthropic`)
+
+- **Default (`CLOUD_LLM_PROFILE=ollama`)**: Uses local Ollama (`qwen3:8b` chat, `mxbai-embed-large` 1024-dim embeddings).
+- **Hosted (`CLOUD_LLM_PROFILE=anthropic`)**: Activates `application-anthropic.yml`, which routes chat to
+  Anthropic (`claude-haiku-5-5` for Layer 1, `claude-sonnet-5-5` for Layer 2) and embeddings to OpenAI
+  (`text-embedding-3-small`, 1536 dimensions). Supply `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` via `.env` or
+  your shell environment (optionally override `ANTHROPIC_BASE_URL` and `OPENAI_BASE_URL`; `contexa.llm.gate.servers.anthropic-proxy`
+  keeps concurrency open when routing through a local/private proxy).
+
+> **Vector dimension note:** Because `mxbai-embed-large` (1024) and `text-embedding-3-small` (1536) have different
+> vector dimensions, reset the PostgreSQL volume (`docker compose down -v`) when switching between `ollama` and
+> `anthropic` so `ctxa_vector_store` is recreated with matching dimensions.
+
+## Switching authentication DSL profiles
+
+Set `CLOUD_AUTH_PROFILE` (combined with `CLOUD_LLM_PROFILE` in `SPRING_PROFILES_ACTIVE`):
+
+| Profile | Config class | State / Transport | Notes |
+|---|---|---|---|
+| `cloud-oauth2-mfa` (default) | `CloudOAuth2MfaSecurityConfig` | `OAUTH2` / `COOKIE` (`COMBINED`) | MFA (password + OTT or Passkey, `requiredFactors=1`) with cookie-backed CSRF (`CookieCsrfTokenRepository.withHttpOnlyFalse()`) |
+| `cloud-session` | `CloudSessionSecurityConfig` | `SESSION` | MFA (password + OTT or Passkey, `requiredFactors=1`) backed by HTTP session |
+| `cloud-hybrid` | `CloudHybridSecurityConfig` | `OAUTH2` / `HEADER` (`COMBINED`) + `SESSION` | Order 50 REST flow (`/api/login`, `OAuth2RequestScope.TOKEN_REQUESTS`) for Bearer API clients; order 100 MFA (password + OTT) session flow for browser pages |
+
+## Passkey cross-node registration and sticky authentication
+
+- **Registration (`app-1` -> `app-2`)**: `nginx/nginx.conf` intentionally sends `POST /webauthn/register/options` to
+  `app-1` and `POST /webauthn/register` to `app-2`. In distributed mode Contexa stores registration creation options in
+  Redis so completing registration on a different node succeeds.
+- **Authentication stickiness**: Contexa's `MfaPendingSessionMarker` (set during primary MFA auth and cleared when MFA
+  completes), Spring Security's Passkey `PublicKeyCredentialRequestOptions`, and `/contexa/admin` all keep state in the
+  HTTP session. Because this example does not add Spring Session, `nginx/nginx.conf` pins
+  `/(login|mfa|api/mfa|webauthn/authenticate|contexa/admin)` — including `/api/mfa/**` for `mfa(restLogin)` flows — and
+  session-only `JSESSIONID` traffic (without `Authorization` or `accessToken`/`refreshToken` cookies) to `app-1`, while
+  load-balancing stateless OAuth2 traffic round-robin across `app-1` and `app-2`. In a production cluster, configure
+  sticky sessions on your ingress/load balancer for those paths (including `/api/mfa/**` and any `urlPrefix`-scoped
+  `/*/api/mfa/**`) or add distributed HTTP session storage.
+
+## Local-only keys and secrets
+
+Do **not** deploy with the default example credentials in `application.yml` or `docker-compose.yml`:
+
+- Disable `contexa.iam.seed.accounts.enabled` (removes `admin` / `manager` / `developer` / `user` / `finance`).
+- Replace `CONTEXA_EVIDENCE_KEY` with a fresh Base64-encoded key (32 bytes or more).
+- Replace `example-jwk.p12` using `CONTEXA_JWK_KEY_STORE`, `CONTEXA_JWK_KEY_STORE_PASSWORD`, and `contexa.auth.oauth2.jwk-key-alias`.
+- Replace `CONTEXA_OAUTH2_CLIENT_SECRET`, `CONTEXA_DB_PASSWORD`, and `REDIS_PASSWORD`.
+- Set `COOKIE_SECURE=true`, terminate TLS in front of the app, and update `OAUTH2_ISSUER_URI`, `PASSKEY_RP_ID`, and
+  `PASSKEY_ALLOWED_ORIGINS` to your public HTTPS origin.

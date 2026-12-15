@@ -1,0 +1,4 @@
+# Session auth profile: MFA (password + OTT/Passkey) backed by HTTP session state.
+contexa:
+  auth:
+    state-type: SESSION

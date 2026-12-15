@@ -1,0 +1,146 @@
+# Distributed, two-node Contexa example running behind Nginx (:8090 -> app-1/app-2 :8080).
+# Main class uses @EnableAISecurity(mode = SecurityMode.FULL), so Contexa owns both the database
+# (contexa.datasource.*) and the PlatformConfig security filter chains.
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+
+spring:
+  application:
+    name: contexa-example-cloud
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:contexa-redis-pass}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+  ai:
+    model:
+      chat: ollama
+      embedding: ollama
+      # Disable unused OpenAI modalities included by spring-ai-starter-model-openai
+      # so the default ollama profile starts without OPENAI_API_KEY.
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+
+contexa:
+  infrastructure:
+    mode: distributed
+  datasource:
+    # Dedicated Contexa PostgreSQL database with the pgvector extension.
+    url: ${CONTEXA_DB_URL:jdbc:postgresql://localhost:5432/contexa}
+    username: ${CONTEXA_DB_USERNAME:contexa}
+    password: ${CONTEXA_DB_PASSWORD:contexa}
+  iam:
+    seed:
+      accounts:
+        # Local sample accounts: admin, manager, developer, user, finance with the password 1111.
+        # Never turn this on in a deployment.
+        enabled: true
+  llm:
+    selection:
+      chat:
+        priority: ollama
+      embedding:
+        priority: ollama
+    model-capabilities:
+      ollama:
+        context-length: 8192
+  security:
+    zerotrust:
+      # ENFORCE actively applies real AI decisions to @Protectable endpoints.
+      mode: ENFORCE
+      agent:
+        flight:
+          wait: 120s
+    plane:
+      llm-timeout:
+        provider-call-timeout-ms: 120000
+    tiered:
+      security:
+        trusted-proxies:
+          - 127.0.0.1/32
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - 10.0.0.0/8
+      layer1:
+        timeout:
+          llm-ms: 120000
+      layer2:
+        timeout-ms: 120000
+    evidence:
+      signing:
+        # Local example key only. Set CONTEXA_EVIDENCE_KEY (Base64, 32 bytes or more) outside local runs.
+        keys:
+          example: ${CONTEXA_EVIDENCE_KEY:Sa/yfEAwSZwei5hpVC4TImjU/jJqS0lsLdSNZxxErqA=}
+        active-key-id: example
+  auth:
+    # Default auth posture matches CloudOAuth2MfaSecurityConfig; override via cloud-session or cloud-hybrid profile.
+    state-type: OAUTH2
+    oauth2-server-mode: COMBINED
+    token-transport-type: COOKIE
+    access-token-validity: ${ACCESS_TOKEN_VALIDITY_MS:3600000}
+    enable-refresh-token: true
+    cookie-secure: ${COOKIE_SECURE:false}
+    cookie-same-site: Lax
+    oauth2:
+      client-id: contexa-cloud-example
+      # Local example secret. Set CONTEXA_OAUTH2_CLIENT_SECRET outside local runs.
+      client-secret: ${CONTEXA_OAUTH2_CLIENT_SECRET:example-local-client-secret}
+      issuer-uri: ${OAUTH2_ISSUER_URI:http://localhost:8090}
+      # Local example key store (src/main/resources/example-jwk.p12). Never use it in a deployment.
+      jwk-key-store-path: ${CONTEXA_JWK_KEY_STORE:classpath:example-jwk.p12}
+      jwk-key-store-password: ${CONTEXA_JWK_KEY_STORE_PASSWORD:example-local}
+      jwk-key-alias: contexa-example
+    urls:
+      factors:
+        passkey:
+          rp-id: ${PASSKEY_RP_ID:localhost}
+          rp-name: Contexa Cloud Example
+          allowed-origins: ${PASSKEY_ALLOWED_ORIGINS:http://localhost:8090}
+  example:
+    node-id: ${NODE_ID:local}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+
+---
+# Register Contexa's dedicated Ollama chat/embedding runtime only when the 'anthropic' profile is inactive.
+spring:
+  config:
+    activate:
+      on-profile: "!anthropic"
+
+contexa:
+  llm:
+    chat:
+      ollama:
+        base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+        model: qwen3:8b
+        keep-alive: 30m
+    embedding:
+      ollama:
+        model: mxbai-embed-large

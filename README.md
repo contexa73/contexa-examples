@@ -1,7 +1,7 @@
 # Contexa Examples
 
-Seven Spring Boot applications that show how Contexa is added to an application, from the smallest setup to a legacy
-system that keeps its own login. Each module runs on its own.
+Eight Spring Boot applications that show how Contexa is added to an application, from the smallest setup to a
+two-node distributed cloud stack and a legacy system that keeps its own login. Each module runs on its own.
 
 | Module | Port | Default Mode | Who owns sign-in | What it shows |
 |---|---|---|---|---|
@@ -12,6 +12,7 @@ system that keeps its own login. Each module runs on its own.
 | `contexa-example-identity-mfa-multi` | 8088 | `ENFORCE` | Contexa | Independent `/admin` and `/user` MFA flows with RBAC + `@Protectable` |
 | `contexa-example-identity-oauth2` | 8089 | `ENFORCE` | Contexa | Stateless OAuth2 JWT Bearer authentication + `@Protectable` enforcement |
 | `contexa-example-legacy-system` | 9090 | `SHADOW` | The application | Legacy login kept untouched (`SANDBOX` + `ContexaSubjectResolver`); switch 1 line to `ENFORCE` for live `/contexa/step-up` |
+| `contexa-example-cloud` | 8090 | `ENFORCE` | Contexa | Two-node distributed cluster (Nginx + PostgreSQL/pgvector + Redis + Kafka KRaft + Mailpit), `ollama`/`anthropic` profiles, and 3 auth DSL profiles |
 
 The documentation of every example: <https://docs.ctxa.ai/docs/install/examples.html>
 
@@ -54,7 +55,7 @@ runs on Spring Boot 4.x and Spring AI 2.1.
 ./gradlew :contexa-example-quickstart:bootRun
 ```
 
-Replace the module name with any of the seven. The Ollama address defaults to `http://localhost:11434`; set
+Replace the module name with any of the eight (for `contexa-example-cloud`, build the boot JAR and launch with Docker Compose; see its README). The Ollama address defaults to `http://localhost:11434`; set
 `OLLAMA_BASE_URL` to use another one (it applies to both chat and embedding requests). A local 8B model answers slower
 than a hosted one, so every example sets the Ollama context length to `8192` and raises the provider call, Layer 1,
 Layer 2, and synchronous `@Protectable` decision-wait timeouts to `120` seconds (`120000` ms / `120s`).
@@ -78,7 +79,7 @@ Sign in with `admin` / `1111` unless noted.
   `@Protectable` call with the real LLM and logs the verdict, reasoning, and what `ENFORCE` would do — without
   blocking your requests yet. Change `contexa.security.zerotrust.mode: ENFORCE` (or switch in `/contexa/admin`) to
   activate live enforcement.
-- **Modules starting in `ENFORCE` mode (`protectable`, `identity-mfa`, `identity-mfa-multi`, `identity-oauth2`)**:
+- **Modules starting in `ENFORCE` mode (`protectable`, `identity-mfa`, `identity-mfa-multi`, `identity-oauth2`, `cloud`)**:
   Contexa actively enforces the real AI verdict:
   - `ALLOW`: access proceeds (and subsequent same-context async calls reuse the active `ALLOW` without calling the LLM again).
   - `CHALLENGE`: redirects/challenges for step-up verification (custom MFA in `identity-mfa`, `/contexa/step-up` in `legacy-system`, or `401 ZERO_TRUST_CHALLENGE` in apps without an MFA flow).
@@ -125,6 +126,11 @@ watch these four `[Contexa]` log prefixes in the server console:
   `kim_manager` / `manager123`, `park_dev` / `dev123`, `lee_analyst` / `analyst123`). Starts in `SHADOW` to verify zero
   impact on the legacy login/RBAC/H2 DB; switch `mode: ENFORCE` to see live `CHALLENGE` redirect to `/contexa/step-up`,
   enter the `[StepUp][OTT]` code from the server console, and verify access is restored.
+- **cloud** — build with `./gradlew :contexa-example-cloud:bootJar` and run `docker compose up -d --build` inside
+  `contexa-example-cloud/`. Open <http://localhost:8090> (`admin` / `1111`) and check OTT codes in Mailpit at
+  <http://localhost:8025>. Exercises `distributed` mode across two nodes (`app-1`, `app-2`) behind Nginx with
+  `X-Contexa-Node`, cross-node Passkey registration (`app-1` -> `app-2`), `@Protectable` (`/api/reports`, `/api/transfers`),
+  optional `anthropic` LLM profile, and switchable auth DSL profiles (`cloud-oauth2-mfa`, `cloud-session`, `cloud-hybrid`).
 
 ## Troubleshooting
 

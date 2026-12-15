@@ -1,0 +1,6 @@
+# Default auth profile: MFA (password + OTT/Passkey) issuing OAuth2 JWTs delivered in HTTP-only cookies.
+contexa:
+  auth:
+    state-type: OAUTH2
+    token-transport-type: COOKIE
+    oauth2-server-mode: COMBINED
