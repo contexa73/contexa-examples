@@ -72,8 +72,8 @@ class LegacySystemContractTest {
     void legacyAuthFilterDoesNotInterceptContexaAdminMfaConfigEndpoint() throws Exception {
         var filter = new LegacyAuthFilter(
                 new io.contexa.contexaexamplelegacysystem.legacy.service.LegacyUserService());
-        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/mfa/config");
-        req.setServletPath("/api/mfa/config");
+        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/contexa/api/mfa/config");
+        req.setServletPath("/contexa/api/mfa/config");
         var res = new org.springframework.mock.web.MockHttpServletResponse();
         var chain = new org.springframework.mock.web.MockFilterChain();
         filter.doFilter(req, res, chain);
