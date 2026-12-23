@@ -32,14 +32,14 @@ Every HTTP response carries `X-Contexa-Node` (`app-1` or `app-2`) from `NodeHead
 
 ## Prerequisites
 
-- Java 21 LTS (see the Windows JDK 21.0.7 note below)
+- Java 21 LTS (see the Windows note below)
 - Docker with Docker Compose v2
 - For the default `ollama` profile: Ollama reachable from Docker at `OLLAMA_BASE_URL`
   (defaults to `http://host.docker.internal:11434`) with `qwen3:8b` and `mxbai-embed-large` pulled
 
-> **Windows JDK 21.0.7 warning:** Contexa enables virtual threads (`spring.threads.virtual.enabled=true`).
-> JDK `21.0.7` on Windows has a known `Continuation.thaw` / virtual-thread stability issue under load; use the
-> latest JDK 21 LTS patch release when building or running outside Docker.
+> **Windows with Java 21 to 23:** every release of these versions can end without a message when a virtual thread goes on
+> after a wait ([JDK-8335362](https://bugs.openjdk.org/browse/JDK-8335362), fixed in Java 24). Contexa `0.3.0` turns
+> virtual threads on there too; set `spring.threads.virtual.enabled=false` when running outside Docker.
 
 ## Build and start
 
