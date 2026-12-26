@@ -123,6 +123,9 @@
         run = { row, sent: 0, total: work.length + leak.length };
         await choose(row);
         for (const numbers of [work, leak]) {
+            if (numbers === leak) {
+                await reset();
+            }
             for (const number of numbers) {
                 await send('GET', `/documents/${number}/file`).then(response => response.blob()).catch(() => null);
                 run.sent++;

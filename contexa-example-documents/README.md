@@ -61,8 +61,8 @@ While the account is blocked, the example resets nothing: only the console relea
 
 ## 3. When the decision is made
 
-**Decision timing** runs the same HR request three ways, and **Compare controls** runs 14 requests, 11 of work and 3 of
-HR files, without a control, with a threshold rule and with Contexa.
+**Decision timing** runs the same HR request three ways, and **Compare controls** runs 11 requests for work and 3 for HR
+files, each group from a reset state, without a control, with a threshold rule and with Contexa.
 
 | Declaration | The method runs | The decision applies |
 |---|---|---|
