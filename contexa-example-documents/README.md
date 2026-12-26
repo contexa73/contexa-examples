@@ -22,7 +22,7 @@ Open <http://localhost:8084>. On an RTX A2000 (12 GB) these models gave the foll
 
 | `OLLAMA_CHAT_MODEL` | Time for a decision | What to expect |
 |---|---|---|
-| `ornith-1.5:9b` | 4 to 8 seconds | The HR file is challenged and the HR ZIP is blocked during the transfer |
+| `ornith-1.5:9b` | 4 to 9 seconds | The HR file is challenged and the HR ZIP is blocked during the transfer |
 | `qwen3:8b` (default) | 14 to 28 seconds | The HR requests are challenged; a block is rare |
 
 A slower computer needs a longer transfer for a block to arrive in time: set `EXAMPLE_ARCHIVE_SPEED=1MB`.

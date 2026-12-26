@@ -22,7 +22,7 @@ OLLAMA_CHAT_MODEL=ornith-1.5:9b ./gradlew :contexa-example-documents:bootRun
 
 | `OLLAMA_CHAT_MODEL` | 판정 시간 | 결과 |
 |---|---|---|
-| `ornith-1.5:9b` | 4~8초 | 인사 문서는 추가 인증, 인사 문서 묶음은 전송 중 차단 |
+| `ornith-1.5:9b` | 4~9초 | 인사 문서는 추가 인증, 인사 문서 묶음은 전송 중 차단 |
 | `qwen3:8b`(기본값) | 14~28초 | 인사 문서 요청은 추가 인증. 차단은 드물게 발생 |
 
 판정이 더 오래 걸리는 PC에서는 `EXAMPLE_ARCHIVE_SPEED=1MB` 로 전송 시간을 늘리면 전송 중 차단을 확인할 수 있습니다.
