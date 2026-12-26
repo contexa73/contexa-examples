@@ -1,6 +1,6 @@
 # Contexa Examples
 
-Eight Spring Boot applications that show how Contexa is added to an application, from the smallest setup to a
+Nine Spring Boot applications that show how Contexa is added to an application, from the smallest setup to a
 two-node distributed cloud stack and a legacy system that keeps its own login. Each module runs on its own.
 
 | Module | Port | Default Mode | Who owns sign-in | What it shows |
@@ -12,7 +12,11 @@ two-node distributed cloud stack and a legacy system that keeps its own login. E
 | `contexa-example-identity-mfa-multi` | 8088 | `ENFORCE` | Contexa | Independent `/admin` and `/user` MFA flows with RBAC + `@Protectable` |
 | `contexa-example-identity-oauth2` | 8089 | `ENFORCE` | Contexa | Stateless OAuth2 JWT Bearer authentication + `@Protectable` enforcement |
 | `contexa-example-legacy-system` | 9090 | `SHADOW` | The application | Legacy login kept untouched (`SANDBOX` + `ContexaSubjectResolver`); switch 1 line to `ENFORCE` for live `/contexa/step-up` |
+| `contexa-example-documents` | 8084 | `ENFORCE` | The application | A document application in Korean and English (`SANDBOX`): the same downloads without a control, with a threshold rule and with Contexa, async and sync decisions, business records, release of a block, an AI agent |
 | `contexa-example-cloud` | 8090 | `ENFORCE` | Contexa | Two-node distributed cluster (Nginx + PostgreSQL/pgvector + Redis + Kafka KRaft + Mailpit), `ollama`/`anthropic` profiles, and 3 auth DSL profiles |
+
+[`contexa-example-connector-github`](contexa-example-connector-github/README.md) is a library, not an application: it turns
+the issues of a GitHub repository into tickets that the decisions weigh, and shows how to connect another system.
 
 The documentation of every example: <https://docs.ctxa.ai/docs/install/examples.html>
 
@@ -55,7 +59,7 @@ runs on Spring Boot 4.x and Spring AI 2.1.
 ./gradlew :contexa-example-quickstart:bootRun
 ```
 
-Replace the module name with any of the eight (for `contexa-example-cloud`, build the boot JAR and launch with Docker Compose; see its README). The Ollama address defaults to `http://localhost:11434`; set
+Replace the module name with any of the nine (for `contexa-example-cloud`, build the boot JAR and launch with Docker Compose; see its README). The Ollama address defaults to `http://localhost:11434`; set
 `OLLAMA_BASE_URL` to use another one (it applies to both chat and embedding requests). A local 8B model answers slower
 than a hosted one, so every example sets the Ollama context length to `8192` and raises the provider call, Layer 1,
 Layer 2, and synchronous `@Protectable` decision-wait timeouts to `120` seconds (`120000` ms / `120s`).
@@ -79,10 +83,10 @@ Sign in with `admin` / `1111` unless noted.
   `@Protectable` call with the real LLM and logs the verdict, reasoning, and what `ENFORCE` would do — without
   blocking your requests yet. Change `contexa.security.zerotrust.mode: ENFORCE` (or switch in `/contexa/admin`) to
   activate live enforcement.
-- **Modules starting in `ENFORCE` mode (`protectable`, `identity-mfa`, `identity-mfa-multi`, `identity-oauth2`, `cloud`)**:
+- **Modules starting in `ENFORCE` mode (`protectable`, `identity-mfa`, `identity-mfa-multi`, `identity-oauth2`, `documents`, `cloud`)**:
   Contexa actively enforces the real AI verdict:
   - `ALLOW`: access proceeds (and subsequent same-context async calls reuse the active `ALLOW` without calling the LLM again).
-  - `CHALLENGE`: redirects/challenges for step-up verification (custom MFA in `identity-mfa`, `/contexa/step-up` in `legacy-system`, or `401 ZERO_TRUST_CHALLENGE` in apps without an MFA flow).
+  - `CHALLENGE`: redirects/challenges for step-up verification (custom MFA in `identity-mfa`, `/contexa/step-up` in `legacy-system` and `documents`, or `401 ZERO_TRUST_CHALLENGE` in apps without an MFA flow).
   - `BLOCK` / `ESCALATE`: blocks access (`403` / `/contexa/zero-trust/blocked`) or holds for review (`423` / `/contexa/zero-trust/analysis-pending`).
 
 ### Reading the runtime console log (works in any app, no demo UI needed)
@@ -126,6 +130,9 @@ watch these four `[Contexa]` log prefixes in the server console:
   `kim_manager` / `manager123`, `park_dev` / `dev123`, `lee_analyst` / `analyst123`). Starts in `SHADOW` to verify zero
   impact on the legacy login/RBAC/H2 DB; switch `mode: ENFORCE` to see live `CHALLENGE` redirect to `/contexa/step-up`,
   enter the `[StepUp][OTT]` code from the server console, and verify access is restored.
+- **documents** — <http://localhost:8084>, accounts `engineer` and `lead` with the password `1111`. Work that continues while a
+  leak is cut, the release of a block, async and sync decisions, an approval that changes a decision and an AI agent:
+  see its [README](contexa-example-documents/README.md) ([한국어](contexa-example-documents/README.ko.md)).
 - **cloud** — build with `./gradlew :contexa-example-cloud:bootJar` and run `docker compose up -d --build` inside
   `contexa-example-cloud/`. Open <http://localhost:8090> (`admin` / `1111`) and check OTT codes in Mailpit at
   <http://localhost:8025>. Exercises `distributed` mode across two nodes (`app-1`, `app-2`) behind Nginx with
@@ -145,6 +152,15 @@ watch these four `[Contexa]` log prefixes in the server console:
   `mxbai-embed-large` are pulled (`ollama list`) and Ollama is reachable at `OLLAMA_BASE_URL`.
 - **Running multiple examples**: give each example a separate PostgreSQL database (`CONTEXA_DB_URL`) so sample tables
   and policies do not collide across examples.
+
+## Building with the Contexa sources
+
+To run an example with the current Contexa sources instead of the release, clone
+<https://github.com/contexa-security/contexa> next to this repository and include its build:
+
+```bash
+./gradlew --include-build ../contexa :contexa-example-documents:bootRun
+```
 
 ## Build
 

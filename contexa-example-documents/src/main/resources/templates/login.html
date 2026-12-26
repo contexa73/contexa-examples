@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Document Center</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="lgn">
+    <div class="l"><h1 data-t="lgT"></h1><p data-t="lgP"></p></div>
+    <form th:action="@{/login}" method="post">
+        <div class="lang" role="group" aria-label="Language">
+            <button type="button" data-l="ko">한국어</button><button type="button" data-l="en">English</button>
+        </div>
+        <p class="lb" id="accounts" data-t="acc"></p>
+        <div class="acc" role="group" aria-labelledby="accounts">
+            <button type="button" data-u="engineer"><span data-role="ENGINEER"></span><code>engineer</code></button>
+            <button type="button" data-u="lead"><span data-role="LEAD"></span><code>lead</code></button>
+            <button type="button" data-u="admin"><span data-role="ADMIN"></span><code>admin</code></button>
+        </div>
+        <input type="hidden" name="username" value="engineer">
+        <label class="lb" for="password" data-t="pw"></label>
+        <input id="password" name="password" type="password" value="1111" autocomplete="off">
+        <p class="err" th:if="${param.error}" data-t="bad"></p>
+        <button class="btn" data-t="in"></button>
+    </form>
+</main>
+<script th:src="@{/js/text.js}"></script>
+<script th:src="@{/js/login.js}"></script>
+</body>
+</html>

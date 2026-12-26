@@ -1,0 +1,115 @@
+# A document application with its own sign-in and database. Contexa is added in SANDBOX mode and enforces its decisions,
+# so that the same requests can be compared without a control, with a threshold rule and with Contexa.
+server:
+  port: 8084
+
+spring:
+  application:
+    name: contexa-example-documents
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  datasource:
+    # The application's own database (in-memory here).
+    url: jdbc:h2:mem:documents;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  mvc:
+    async:
+      # A ZIP is sent for longer than the default allows a response to take.
+      request-timeout: 120s
+
+example:
+  archive:
+    # A decision that blocks can cut only a response that is still being sent: the transfer has to last longer than the
+    # model takes to decide on your computer.
+    size: ${EXAMPLE_ARCHIVE_SIZE:48MB}
+    bytes-per-second: ${EXAMPLE_ARCHIVE_SPEED:2MB}
+  threshold:
+    per-hour: 10
+
+contexa:
+  infrastructure:
+    mode: standalone
+  saas:
+    enabled: false
+  datasource:
+    # The dedicated Contexa database (PostgreSQL with the vector extension). Required.
+    url: ${CONTEXA_DB_URL:jdbc:postgresql://localhost:5432/contexa}
+    username: ${CONTEXA_DB_USERNAME:contexa}
+    password: ${CONTEXA_DB_PASSWORD:contexa}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  iam:
+    seed:
+      accounts:
+        # The sample administrators of the console (/contexa/admin). Never leave them on in production.
+        enabled: true
+  auth:
+    ott:
+      # Without a mail server the console's one-time codes are written to the application log: keep the send button usable.
+      fail-on-email-error: false
+  bridge:
+    enabled: true
+  security:
+    zerotrust:
+      enabled: true
+      mode: ENFORCE
+      protectable:
+        # By default (true) Contexa decides an EXPORT before it runs, also when the method is declared without sync. This
+        # example turns that off so that a decision which arrives during a transfer can be seen to cut it. Keep the
+        # default for real exports.
+        escalate-high-risk-async-to-sync: false
+      agent:
+        flight:
+          wait: 120s
+    plane:
+      llm-timeout:
+        provider-call-timeout-ms: 120000
+    tiered:
+      layer1:
+        timeout:
+          llm-ms: 120000
+      layer2:
+        # The whole Layer 2 analysis. A local 8B model on one GPU takes 10-40 s a call and Layer 2 may make two
+        # calls, so the default 30 s would leave decisions held for review (docs: Decision Tuning).
+        timeout-ms: 120000
+    evidence:
+      signing:
+        # A local example key. For anything beyond a local run set CONTEXA_EVIDENCE_KEY (Base64, 32 bytes or more).
+        keys:
+          example: ${CONTEXA_EVIDENCE_KEY:Sa/yfEAwSZwei5hpVC4TImjU/jJqS0lsLdSNZxxErqA=}
+        active-key-id: example
+  llm:
+    selection:
+      chat:
+        priority: ollama
+      embedding:
+        priority: ollama
+    chat:
+      ollama:
+        base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+        model: ${OLLAMA_CHAT_MODEL:qwen3:8b}
+        keep-alive: 30m
+    embedding:
+      ollama:
+        model: mxbai-embed-large
+    model-capabilities:
+      ollama:
+        context-length: 8192
+        # Models that write their reasoning first unless told not to: asked for the decision only, they answer in seconds.
+        disable-thinking-patterns: ornith-1\.5.*
+
+logging:
+  level:
+    io.contexa: INFO
