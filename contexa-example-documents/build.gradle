@@ -6,4 +6,8 @@ dependencies {
     if (project.hasProperty('githubTickets')) {
         implementation project(':contexa-example-connector-github')
     }
+    // A connector of your own: --include-build <its folder> -Pconnector=<group>:<name>
+    if (project.hasProperty('connector')) {
+        implementation project.property('connector')
+    }
 }

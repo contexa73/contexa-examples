@@ -128,7 +128,8 @@ watch these four `[Contexa]` log prefixes in the server console:
   mode. Keys are published at `/oauth2/jwks`.
 - **legacy-system** — <http://localhost:9090/legacy/login> with the legacy accounts (`admin` / `admin123`,
   `kim_manager` / `manager123`, `park_dev` / `dev123`, `lee_analyst` / `analyst123`). Starts in `SHADOW` to verify zero
-  impact on the legacy login/RBAC/H2 DB; switch `mode: ENFORCE` to see live `CHALLENGE` redirect to `/contexa/step-up`,
+  impact on the legacy login/RBAC/H2 DB (the same application before Contexa, with the seven steps that add it, is in
+  [`start`](contexa-example-legacy-system/start/README.md)); switch `mode: ENFORCE` to see live `CHALLENGE` redirect to `/contexa/step-up`,
   enter the `[StepUp][OTT]` code from the server console, and verify access is restored.
 - **documents** — <http://localhost:8084>, accounts `engineer` and `lead` with the password `1111`. Work that continues while a
   leak is cut, the release of a block, async and sync decisions, an approval that changes a decision and an AI agent:

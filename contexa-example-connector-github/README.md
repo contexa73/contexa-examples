@@ -61,6 +61,9 @@ contexa:
 
 ## Write a connector for another system
 
+[`start`](start/README.md) is a project of its own with the tests and without the solution: write the connector there step by
+step, then publish it under your name.
+
 The connector is five short classes, and only `GitHubIssues` knows GitHub. For Jira, Slack or an approval system of your
 own, replace two parts:
 

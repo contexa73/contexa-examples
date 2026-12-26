@@ -1,0 +1,33 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'com.example'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    // The application that uses the connector brings Spring Boot and Contexa.
+    compileOnly platform('org.springframework.boot:spring-boot-dependencies:4.2.0')
+    compileOnly 'ai.ctxa:spring-boot-starter-contexa:0.3.0'
+    compileOnly 'org.springframework.boot:spring-boot-starter-webmvc'
+
+    testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.2.0')
+    testImplementation 'ai.ctxa:spring-boot-starter-contexa:0.3.0'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
