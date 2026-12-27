@@ -52,7 +52,7 @@ class CloudExampleContractTest {
     }
 
     @Test
-    void applicationYmlDefinesDistributedModeTrustedProxiesOllamaAndEnforce() throws Exception {
+    void applicationYmlDefinesDistributedModeTrustedProxiesContexaModelAndEnforce() throws Exception {
         String yml = new ClassPathResource("application.yml").getContentAsString(StandardCharsets.UTF_8);
         assertThat(yml).contains("port: 8080");
         assertThat(yml).contains("forward-headers-strategy: framework");
@@ -62,13 +62,12 @@ class CloudExampleContractTest {
         assertThat(yml).contains("172.16.0.0/12");
         assertThat(yml).contains("192.168.0.0/16");
         assertThat(yml).contains("10.0.0.0/8");
-        assertThat(yml).contains("model: qwen3:8b");
-        assertThat(yml).contains("model: mxbai-embed-large");
-        assertThat(yml).contains("context-length: 8192");
-        assertThat(yml).contains("provider-call-timeout-ms: 120000");
-        assertThat(yml).contains("llm-ms: 120000");
-        assertThat(yml).contains("timeout-ms: 120000");
-        assertThat(yml).contains("wait: 120s");
+        assertThat(yml).contains("base-url: ${CONTEXA_DEDICATED_LLM_URL:http://127.0.0.1:18100}/v1", "priority: openai",
+                "model: contexa-l1", "model: bge-m3");
+        String ollama = new ClassPathResource("application-ollama.yml").getContentAsString(StandardCharsets.UTF_8);
+        assertThat(ollama).contains("base-url: ${OLLAMA_BASE_URL:http://localhost:11434}", "priority: ollama",
+                "model: ${OLLAMA_CHAT_MODEL:qwen3:8b}", "context-length: 8192", "provider-call-timeout-ms: 120000", "llm-ms: 120000",
+                "timeout-ms: 120000", "wait: 120s");
         assertThat(yml).contains("access-token-validity: ${ACCESS_TOKEN_VALIDITY_MS:3600000}");
         assertThat(yml).contains("cookie-secure: ${COOKIE_SECURE:false}");
         assertThat(yml).contains("cookie-same-site: Lax");

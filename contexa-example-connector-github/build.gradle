@@ -1,0 +1,4 @@
+// A library that another application adds as a dependency, not an application of its own.
+bootJar.enabled = false
+bootRun.enabled = false
+jar.archiveClassifier = ''

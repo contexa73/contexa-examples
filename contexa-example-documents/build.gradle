@@ -1,0 +1,13 @@
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    // Contexa mails the one-time code of a step-up.
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    // Tickets from GitHub issues: run with -PgithubTickets (contexa-example-connector-github/README.md).
+    if (project.hasProperty('githubTickets')) {
+        implementation project(':contexa-example-connector-github')
+    }
+    // A connector of your own: --include-build <its folder> -Pconnector=<group>:<name>
+    if (project.hasProperty('connector')) {
+        implementation project.property('connector')
+    }
+}

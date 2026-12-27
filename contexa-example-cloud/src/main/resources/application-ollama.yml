@@ -1,0 +1,48 @@
+# A model in Ollama instead of the model server of application.yml: for a Mac, or a computer without an NVIDIA graphics
+# card of 8 GB. Set CLOUD_LLM_PROFILE=ollama. On a Mac, contexa model install puts the Contexa model
+# into Ollama: set OLLAMA_CHAT_MODEL=contexa-l1.
+spring:
+  ai:
+    model:
+      chat: ollama
+
+contexa:
+  llm:
+    selection:
+      chat:
+        priority: ollama
+    chat:
+      ollama:
+        base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+        model: ${OLLAMA_CHAT_MODEL:qwen3:8b}
+        keep-alive: 30m
+    embedding:
+      ollama:
+        # The same Ollama serves the embeddings.
+        dedicated-runtime-enabled: false
+        model: mxbai-embed-large
+    model-capabilities:
+      ollama:
+        # Fits an 8B model into 8 GB of graphics memory.
+        context-length: 8192
+        disable-thinking-patterns: contexa-l.*
+  security:
+    # A general 8B model takes 10 to 40 seconds a call, and a decision may take several calls.
+    zerotrust:
+      agent:
+        flight:
+          wait: 120s
+    plane:
+      llm-timeout:
+        provider-call-timeout-ms: 120000
+    tiered:
+      llm:
+        layer1:
+          model: ${OLLAMA_CHAT_MODEL:qwen3:8b}
+        layer2:
+          model: ${OLLAMA_CHAT_MODEL:qwen3:8b}
+      layer1:
+        timeout:
+          llm-ms: 120000
+      layer2:
+        timeout-ms: 120000

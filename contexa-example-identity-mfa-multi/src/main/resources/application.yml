@@ -7,8 +7,14 @@ spring:
   application:
     name: contexa-example-identity-mfa-multi
   ai:
-    ollama:
-      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    openai:
+      # The server of the model Contexa publishes for its decisions (contexa model install). It speaks the OpenAI API and
+      # checks no key.
+      base-url: ${CONTEXA_DEDICATED_LLM_URL:http://127.0.0.1:18100}/v1
+      api-key: ${CONTEXA_DEDICATED_LLM_API_KEY:contexa-local}
+      chat:
+        options:
+          model: contexa-l1
 
 contexa:
   infrastructure:
@@ -27,38 +33,41 @@ contexa:
   llm:
     selection:
       chat:
-        priority: ollama
+        mode: dynamic-priority
+        priority: openai
       embedding:
+        mode: fixed
         priority: ollama
-    chat:
-      ollama:
-        base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-        model: qwen3:8b
-        keep-alive: 30m
+    model-capabilities:
+      openai:
+        max-completion-token-patterns: contexa-.*
+    gate:
+      servers:
+        contexa-model:
+          base-url: ${CONTEXA_DEDICATED_LLM_URL:http://127.0.0.1:18100}/v1
+          max-concurrent: 4
+          one-model-at-a-time: false
     embedding:
       ollama:
-        model: mxbai-embed-large
-    model-capabilities:
-      ollama:
-        context-length: 8192
+        # The Ollama that contexa model install starts for the embeddings.
+        dedicated-runtime-enabled: true
+        base-url: ${CONTEXA_OLLAMA_EMBEDDING_BASE_URL:http://127.0.0.1:52434}
+        model: bge-m3
   security:
     zerotrust:
       # ENFORCE actively enforces AI decisions across both Admin and User MFA flows.
       mode: ENFORCE
-      agent:
-        flight:
-          wait: 120s
-    plane:
-      llm-timeout:
-        provider-call-timeout-ms: 120000
     tiered:
+      llm:
+        layer1:
+          model: contexa-l1
+        layer2:
+          model: contexa-l1
       layer1:
-        timeout:
-          llm-ms: 120000
+        # Sent empty: the model server takes a reasoning effort as the request to think before the answer.
+        open-ai-reasoning-effort: ''
       layer2:
-        # The whole Layer 2 analysis. A local 8B model on one GPU takes 10-40 s a call and Layer 2 may make two
-        # calls, so the default 30 s would leave decisions held for review (docs: Decision Tuning).
-        timeout-ms: 120000
+        open-ai-reasoning-effort: ''
     evidence:
       signing:
         # A local example key. For anything beyond a local run set CONTEXA_EVIDENCE_KEY (Base64, 32 bytes or more).

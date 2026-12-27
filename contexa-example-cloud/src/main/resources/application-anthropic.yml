@@ -1,6 +1,6 @@
 # Hosted LLM profile: Anthropic Claude (Layer 1: claude-haiku-5-5, Layer 2: claude-sonnet-5-5)
 # paired with OpenAI text-embedding-3-small (1536 dimensions).
-# Note: Ollama's mxbai-embed-large uses 1024 dimensions; when switching LLM profiles, start with a fresh
+# Note: the local embedding models have 1024 dimensions; when switching model profiles, start with a fresh
 # PostgreSQL volume (docker compose down -v) so ctxa_vector_store is created with matching dimensions.
 spring:
   ai:

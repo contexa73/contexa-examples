@@ -1,0 +1,19 @@
+# Copy to .github/ISSUE_TEMPLATE/contexa-ticket.yml of the repository that keeps your tickets.
+name: Work on another project
+description: Ask the project lead for access to the documents of a project
+labels: [contexa-ticket]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target
+      description: The key of the project, for example HX-200
+    validations:
+      required: true
+  - type: input
+    id: last-day
+    attributes:
+      label: Last day
+      description: The last day of the work, for example 2027-01-31
+    validations:
+      required: true
