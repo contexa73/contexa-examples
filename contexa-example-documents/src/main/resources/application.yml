@@ -42,6 +42,10 @@ example:
     bytes-per-second: ${EXAMPLE_ARCHIVE_SPEED:2MB}
   threshold:
     per-hour: 10
+  tickets:
+    # The system the company's tickets come from. The rule for project documents takes a ticket in place of an approval
+    # only when one is connected.
+    source: ${contexa.connector.github.repository:}
 
 contexa:
   infrastructure:

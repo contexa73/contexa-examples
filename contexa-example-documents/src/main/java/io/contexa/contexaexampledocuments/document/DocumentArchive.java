@@ -6,6 +6,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
@@ -37,8 +38,11 @@ public final class DocumentArchive {
         return (long) documents.size() * (BITMAP_HEADER + (long) rowsPerScan * BITMAP_WIDTH);
     }
 
-    /** Writes the ZIP at the configured speed and reports the bytes handed over after each part. */
-    public void writeTo(OutputStream out, LongConsumer sent) throws IOException {
+    /**
+     * Writes the ZIP at the configured speed. Reports the bytes handed over after each part, and each document once it is
+     * handed over in full.
+     */
+    public void writeTo(OutputStream out, LongConsumer sent, Consumer<Document> delivered) throws IOException {
         ZipOutputStream zip = new ZipOutputStream(out);
         zip.setLevel(Deflater.NO_COMPRESSION);
         long written = 0;
@@ -63,6 +67,7 @@ public final class DocumentArchive {
                 pause(started, written);
             }
             zip.closeEntry();
+            delivered.accept(document);
         }
         zip.finish();
         zip.flush();

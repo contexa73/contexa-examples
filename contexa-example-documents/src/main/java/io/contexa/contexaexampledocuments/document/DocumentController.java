@@ -5,6 +5,7 @@ import io.contexa.contexaexampledocuments.control.ControlSelection;
 import io.contexa.contexaexampledocuments.history.RequestEntry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -26,13 +27,15 @@ class DocumentController {
     private final DocumentFiles files;
     private final ProtectedDocuments protectedDocuments;
     private final ControlSelection controls;
+    private final ApplicationEventPublisher events;
 
     DocumentController(DocumentRepository documents, DocumentFiles files, ProtectedDocuments protectedDocuments,
-                       ControlSelection controls) {
+                       ControlSelection controls, ApplicationEventPublisher events) {
         this.documents = documents;
         this.files = files;
         this.protectedDocuments = protectedDocuments;
         this.controls = controls;
+        this.events = events;
     }
 
     @GetMapping("/documents/{no}/file")
@@ -46,6 +49,7 @@ class DocumentController {
             case CONTEXA_SYNC -> protectedDocuments.readAfterDecision(document);
         };
         RequestEntry.of(request).sent(file.length);
+        events.publishEvent(new DocumentDelivered(account.getName(), document));
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, attachment("document-" + no + ".pdf")).body(file);
     }
@@ -63,8 +67,10 @@ class DocumentController {
         };
         RequestEntry entry = RequestEntry.of(request);
         entry.expects(archive.expectedBytes());
+        String accountId = account.getName();
         StreamingResponseBody body = out ->
-                entry.stream(() -> archive.writeTo(new ResponseFlushingStream(out, response), entry::sent));
+                entry.stream(() -> archive.writeTo(new ResponseFlushingStream(out, response), entry::sent,
+                        document -> events.publishEvent(new DocumentDelivered(accountId, document))));
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, attachment(project + "-" + group + ".zip"))
                 .header(ARCHIVE_BYTES, Long.toString(archive.expectedBytes())).body(body);

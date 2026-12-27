@@ -78,6 +78,13 @@ files, each group from a reset state, without a control, with a threshold rule a
 3. As `engineer`, open **Business records** and choose **Request approval**. As `lead`, approve it in the same screen.
 4. As `engineer`, download 21 again. The approval is now among the records the decision weighs.
 
+The approval covers 20 documents. The application reports each document it hands over, so a request that goes beyond the
+20 is no longer covered.
+
+Once a ticket system is connected, a change ticket of the project lead stands for the approval: the rule for project
+documents then declares the exception `TICKET` with the kind `CHANGE`. The Contexa release this example is built with
+(0.4.0) still asks for the approval; the exception takes effect with the next release.
+
 **The model published now often stops such a request although the approval is valid.** Requests for a project that is
 assigned to the employee are not affected. Where work depends on approvals, observe the decisions with `SHADOW` before you
 enforce them.

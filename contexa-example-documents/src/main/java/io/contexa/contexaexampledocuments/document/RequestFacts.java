@@ -26,6 +26,7 @@ public final class RequestFacts {
         write(request, document, "Document " + document.no() + " '" + document.titleEn() + "' ("
                 + document.documentType() + ") of project " + document.projectKey() + ", written by "
                 + document.department() + SOURCE);
+        request.setAttribute(ITEMS, 1);
     }
 
     static void archive(HttpServletRequest request, List<Document> documents) {
