@@ -34,12 +34,15 @@ Every HTTP response carries `X-Contexa-Node` (`app-1` or `app-2`) from `NodeHead
 
 - Java 21 LTS (see the Windows note below)
 - Docker with Docker Compose v2
-- For the default `ollama` profile: Ollama reachable from Docker at `OLLAMA_BASE_URL`
-  (defaults to `http://host.docker.internal:11434`) with `qwen3:8b` and `mxbai-embed-large` pulled
+- The Contexa model and the embedding model `bge-m3`, installed on the host as described in the
+  [README of the examples](../README.md#the-contexa-model). The containers reach them at `host.docker.internal`, ports
+  `18100` and `52434`. On a card of 16 GB or more, set `CONTEXA_OLLAMA_EMBEDDING_BASE_URL` to port `11434`. On Linux these
+  ports answer only on the host itself: set `CONTEXA_DEDICATED_LLM_URL` and `CONTEXA_OLLAMA_EMBEDDING_BASE_URL` to
+  addresses the containers can reach
 
-> **Windows with Java 21 to 23:** every release of these versions can end without a message when a virtual thread goes on
-> after a wait ([JDK-8335362](https://bugs.openjdk.org/browse/JDK-8335362), fixed in Java 24). Contexa `0.3.0` turns
-> virtual threads on there too; set `spring.threads.virtual.enabled=false` when running outside Docker.
+> **Windows with Java 21 to 23:** leave `spring.threads.virtual.enabled` off when you run outside Docker. These Java
+> versions can end the JVM without a message when a virtual thread goes on after a wait (JDK-8335362, fixed in Java 24).
+> Contexa does not turn virtual threads on.
 
 ## Build and start
 
@@ -74,18 +77,20 @@ Every HTTP response carries `X-Contexa-Node` (`app-1` or `app-2`) from `NodeHead
 | `/api/echo` | `POST` | Authenticated | Echoes request JSON (useful for CSRF and routing checks) |
 | `/` , `/dashboard` | `GET` | Authenticated (`/dashboard`) | Dark UI with node metadata, CSRF tags, `contexa-mfa-sdk.js`, and probe buttons |
 
-## Switching LLM profiles (`ollama` vs `anthropic`)
+## Switching the model profile
 
-- **Default (`CLOUD_LLM_PROFILE=ollama`)**: Uses local Ollama (`qwen3:8b` chat, `mxbai-embed-large` 1024-dim embeddings).
+- **Default (`CLOUD_LLM_PROFILE=dedicated`)**: The Contexa model on its own server (`contexa-l1`), with `bge-m3` for the 1024-dim embeddings.
+- **General local model (`CLOUD_LLM_PROFILE=ollama`)**: Activates `application-ollama.yml`: `qwen3:8b` and `mxbai-embed-large`
+  (1024-dim embeddings) in an Ollama at `OLLAMA_BASE_URL` (default `http://host.docker.internal:11434`).
 - **Hosted (`CLOUD_LLM_PROFILE=anthropic`)**: Activates `application-anthropic.yml`, which routes chat to
   Anthropic (`claude-haiku-5-5` for Layer 1, `claude-sonnet-5-5` for Layer 2) and embeddings to OpenAI
   (`text-embedding-3-small`, 1536 dimensions). Supply `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` via `.env` or
   your shell environment (optionally override `ANTHROPIC_BASE_URL` and `OPENAI_BASE_URL`; `contexa.llm.gate.servers.anthropic-proxy`
   keeps concurrency open when routing through a local/private proxy).
 
-> **Vector dimension note:** Because `mxbai-embed-large` (1024) and `text-embedding-3-small` (1536) have different
-> vector dimensions, reset the PostgreSQL volume (`docker compose down -v`) when switching between `ollama` and
-> `anthropic` so `ctxa_vector_store` is recreated with matching dimensions.
+> **Vector dimension note:** The local embedding models have 1024 dimensions and `text-embedding-3-small` 1536. Vectors of
+> different models cannot be compared either, so reset the PostgreSQL volume (`docker compose down -v`) whenever you change
+> the model profile: `ctxa_vector_store` is then created anew.
 
 ## Switching authentication DSL profiles
 
