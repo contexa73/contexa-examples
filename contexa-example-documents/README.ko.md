@@ -6,24 +6,19 @@
 아래의 모든 요청은 로그인과 권한 검사를 통과합니다. 그중 어떤 요청을 CONTEXA가 중단하는지 확인하는 예제입니다.
 
 화면의 모든 판정과 이유는 AI 모델이 해당 요청에 대해 작성한 결과입니다. 미리 정한 결과가 없으므로 실행할 때마다 문장이 다르며,
-작은 로컬 모델에서는 판정이 달라질 수 있습니다.
+판정이 달라질 수도 있습니다.
 
 ## 실행
 
-PostgreSQL과 Ollama가 필요합니다. 준비 방법은 [예제 저장소의 안내](../README.md#what-you-need)를 확인하세요.
+PostgreSQL과 CONTEXA 전용 모델이 필요합니다. 준비 방법은 [예제 저장소의 안내](../README.md#what-you-need)를 확인하세요.
 
 ```bash
-ollama pull mxbai-embed-large
-ollama pull ornith-1.5:9b
-OLLAMA_CHAT_MODEL=ornith-1.5:9b ./gradlew :contexa-example-documents:bootRun
+./gradlew :contexa-example-documents:bootRun
 ```
 
-<http://localhost:8084> 에 접속합니다. 아래는 RTX A2000(12GB)에서 이 예제를 실행한 결과입니다.
-
-| `OLLAMA_CHAT_MODEL` | 판정 시간 | 결과 |
-|---|---|---|
-| `ornith-1.5:9b` | 4~9초 | 인사 문서는 추가 인증, 인사 문서 묶음은 전송 중 차단 |
-| `qwen3:8b`(기본값) | 14~28초 | 인사 문서 요청은 추가 인증. 차단은 드물게 발생 |
+<http://localhost:8084> 에 접속합니다. 아래의 판정은 전용 모델
+[contexa/contexa-community-4b](https://huggingface.co/contexa/contexa-community-4b)로 이 예제를 실행한 결과입니다.
+RTX A2000(12GB)에서 측정한 판정 시간의 중앙값은 `ALLOW` 2.3초, `CHALLENGE` 3.7초, 2차 분석을 거치는 `BLOCK` 6.3초입니다(판정 302건).
 
 판정이 더 오래 걸리는 PC에서는 `EXAMPLE_ARCHIVE_SPEED=1MB` 로 전송 시간을 늘리면 전송 중 차단을 확인할 수 있습니다.
 
@@ -41,9 +36,9 @@ OLLAMA_CHAT_MODEL=ornith-1.5:9b ./gradlew :contexa-example-documents:bootRun
 `engineer` 로 로그인하고 **문서** 화면에서 진행합니다.
 
 1. 담당 프로젝트의 도면 31번을 내려받습니다. 파일이 전달되고 판정은 `ALLOW` 입니다.
-2. 인사팀의 평가 문서 57번을 내려받습니다. 파일이 전달된 뒤 `CHALLENGE` 로 판정되고, 다음 요청부터 추가 인증이 필요합니다.
-3. 로그의 코드로 본인 확인을 완료합니다. 판정이 `ALLOW` 로 바뀝니다.
-4. 인사 문서를 ZIP으로 내려받습니다. 전송 중에 `BLOCK` 으로 판정되어 전송이 중단되고, 다음 요청은 403입니다.
+2. 인사 문서를 ZIP으로 내려받습니다. 전송 중에 `BLOCK` 으로 판정되어 전송이 중단되고, 다음 요청은 403입니다.
+
+57번과 같은 인사 문서 한 건은 크기가 작아 판정 전에 전달됩니다. 이 경우 `BLOCK` 은 다음 요청부터 적용됩니다.
 
 ## 2. 관리자가 차단을 해제
 
@@ -69,12 +64,15 @@ OLLAMA_CHAT_MODEL=ornith-1.5:9b ./gradlew :contexa-example-documents:bootRun
 - CONTEXA의 기본 설정은 반출 요청을 `sync` 선언과 관계없이 실행 전에 판정합니다. 이 예제는 전송이 중단되는 과정을 확인하기 위해
   이 설정을 껐습니다(`escalate-high-risk-async-to-sync: false`). **실제 업무 시스템에서는 기본 설정을 유지하세요.**
 
-## 4. 결재에 따른 판정 변화
+## 4. 판정에 사용하는 업무 기록
 
-1. `engineer` 로 담당이 아닌 HX-200 프로젝트의 도면 21번을 내려받습니다. 판정은 `CHALLENGE` 입니다.
-2. 본인 확인을 완료하고 **업무 기록** 화면에서 **결재 요청** 을 선택합니다.
-3. `lead` 로 로그인하고 같은 화면에서 승인합니다.
-4. `engineer` 로 **판정 초기화** 를 선택하고 21번을 다시 내려받습니다. 판정은 `ALLOW` 이고 이유에 결재 번호가 표시됩니다.
+1. `engineer` 로 담당이 아닌 HX-200 프로젝트의 도면 21번을 내려받습니다. 요청이 중단되고, 이유에 결재가 없다는 내용이 표시됩니다.
+2. 2절과 같이 관리 콘솔에서 차단을 해제합니다.
+3. `engineer` 로 **업무 기록** 화면에서 **결재 요청** 을 선택하고, `lead` 로 로그인하여 같은 화면에서 승인합니다.
+4. `engineer` 로 21번을 다시 내려받습니다. 승인된 결재가 판정에 사용하는 기록에 포함됩니다.
+
+**현재 공개된 전용 모델은 유효한 결재가 있어도 이 요청을 중단하는 경우가 많습니다.** 담당 프로젝트의 업무에는 해당하지 않습니다.
+결재에 따라 처리하는 업무가 있으면 적용 모드로 전환하기 전에 관찰 모드(`SHADOW`)로 판정을 확인하세요.
 
 이 화면의 담당, 결재, 회사 규정은 애플리케이션이 CONTEXA에 전달하는 기록입니다
 ([`CompanyRecords`](src/main/java/io/contexa/contexaexampledocuments/record/CompanyRecords.java)).

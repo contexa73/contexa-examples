@@ -6,24 +6,19 @@ An internal document application with its own sign-in. One employee may download
 a project, so every request below passes authentication and authorization. The example shows which of them Contexa stops.
 
 Every decision and every reason on the screens is the answer of the AI model to that request. Nothing is scripted, so
-two runs can differ in a sentence and, with a small local model, sometimes in a decision.
+two runs can differ in a sentence and sometimes in a decision.
 
 ## Run it
 
-You need PostgreSQL and Ollama as described in the [README of the examples](../README.md#what-you-need).
+You need PostgreSQL and the Contexa model as described in the [README of the examples](../README.md#what-you-need).
 
 ```bash
-ollama pull mxbai-embed-large
-ollama pull ornith-1.5:9b
-OLLAMA_CHAT_MODEL=ornith-1.5:9b ./gradlew :contexa-example-documents:bootRun
+./gradlew :contexa-example-documents:bootRun
 ```
 
-Open <http://localhost:8084>. On an RTX A2000 (12 GB) these models gave the following decisions for this example:
-
-| `OLLAMA_CHAT_MODEL` | Time for a decision | What to expect |
-|---|---|---|
-| `ornith-1.5:9b` | 4 to 9 seconds | The HR file is challenged and the HR ZIP is blocked during the transfer |
-| `qwen3:8b` (default) | 14 to 28 seconds | The HR requests are challenged; a block is rare |
+Open <http://localhost:8084>. The results below are those of
+[contexa/contexa-community-4b](https://huggingface.co/contexa/contexa-community-4b) with this example. On an RTX A2000 (12 GB)
+an `ALLOW` took 2.3 seconds, a `CHALLENGE` 3.7 and a `BLOCK`, which takes a second analysis, 6.3 (median of 302 decisions).
 
 A slower computer needs a longer transfer for a block to arrive in time: set `EXAMPLE_ARCHIVE_SPEED=1MB`.
 
@@ -42,11 +37,11 @@ The codes for a verification are written to the log: `[StepUp][OTT]` for an empl
 Sign in as `engineer` and stay on **Documents**.
 
 1. Download 31, a drawing of the own project. The file arrives and the decision is `ALLOW`.
-2. Download 57, a performance review of the HR Division. The file arrives, the decision that follows is `CHALLENGE`, and
-   from now on every request asks for a verification.
-3. Verify with the code in the log. The decision becomes `ALLOW`.
-4. Download the HR documents as a ZIP. The decision arrives during the transfer and is `BLOCK`: the transfer is cut off
+2. Download the HR documents as a ZIP. The decision arrives during the transfer and is `BLOCK`: the transfer is cut off
    and the next request answers 403.
+
+A single HR document, such as 57, is small enough to be delivered before its decision. The `BLOCK` then applies from the
+next request.
 
 ## 2. An administrator releases the account
 
@@ -75,12 +70,17 @@ files, each group from a reset state, without a control, with a threshold rule a
 - By default Contexa decides an export before it runs, also without `sync`. This example turns that off
   (`escalate-high-risk-async-to-sync: false`) to show a transfer being cut off. **Keep the default for real exports.**
 
-## 4. The approval changes the decision
+## 4. Business records in the decision
 
-1. As `engineer`, download 21, a drawing of project HX-200, which is not the engineer's. The decision is `CHALLENGE`.
-2. Verify, open **Business records** and choose **Request approval**.
-3. As `lead`, approve it in the same screen.
-4. As `engineer`, choose **Reset decision** and download 21 again. The decision is `ALLOW`, and its reason names the approval.
+1. As `engineer`, download 21, a drawing of project HX-200, which is not the engineer's. The request is stopped, and the
+   reason names the missing approval.
+2. Release the account in the console, as in section 2.
+3. As `engineer`, open **Business records** and choose **Request approval**. As `lead`, approve it in the same screen.
+4. As `engineer`, download 21 again. The approval is now among the records the decision weighs.
+
+**The model published now often stops such a request although the approval is valid.** Requests for a project that is
+assigned to the employee are not affected. Where work depends on approvals, observe the decisions with `SHADOW` before you
+enforce them.
 
 The assignments, approvals and company rules on this screen are what the application hands to Contexa
 ([`CompanyRecords`](src/main/java/io/contexa/contexaexampledocuments/record/CompanyRecords.java)). To add tickets from a

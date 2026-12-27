@@ -64,7 +64,7 @@ class ExampleToolsController {
                            ExampleAgent agent, AgentConfirmationService confirmations,
                            ZeroTrustActionRepository actions, DecisionReset decisionReset,
                            SecurityZeroTrustProperties zeroTrust,
-                           @Value("${contexa.llm.chat.ollama.model:}") String model) {
+                           @Value("${contexa.security.tiered.llm.layer1.model:}") String model) {
         this.accounts = accounts;
         this.controls = controls;
         this.threshold = threshold;

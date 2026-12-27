@@ -15,9 +15,10 @@ Open <http://localhost:9090/legacy/login>, sign in as `kim_manager` / `manager12
 ## 1. Dependencies: `build.gradle`
 
 ```groovy
-implementation 'ai.ctxa:spring-boot-starter-contexa:0.3.0'
+implementation 'ai.ctxa:spring-boot-starter-contexa:0.4.0'
 implementation 'org.springframework.boot:spring-boot-starter-security'
 implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
+implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
 implementation 'org.springframework.ai:spring-ai-starter-vector-store-pgvector'
 runtimeOnly 'org.postgresql:postgresql'
@@ -66,5 +67,5 @@ Before the last `<script>`:
 <script src="/js/contexa-mfa-sdk.js"></script>
 ```
 
-Prepare PostgreSQL and Ollama ([what you need](../../README.md#what-you-need)) and start again. The log shows a
+Prepare PostgreSQL and the Contexa model ([what you need](../../README.md#what-you-need)) and start again. The log shows a
 `[Contexa][Decision]` line for every request, and the console at `/contexa/admin` keeps the records.

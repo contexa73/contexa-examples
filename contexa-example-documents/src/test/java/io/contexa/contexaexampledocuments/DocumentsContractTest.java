@@ -29,12 +29,15 @@ class DocumentsContractTest {
     }
 
     @Test
-    void applicationYmlDefinesLocalOllamaContextTimeoutsAndEnforceMode() throws Exception {
+    void applicationYmlNamesTheContexaModelAndTheOllamaProfileAGeneralOne() throws Exception {
         String yml = new ClassPathResource("application.yml").getContentAsString(StandardCharsets.UTF_8);
-        assertThat(yml).contains("base-url: ${OLLAMA_BASE_URL:http://localhost:11434}", "open-in-view: false",
-                "context-length: 8192", "provider-call-timeout-ms: 120000", "llm-ms: 120000", "timeout-ms: 120000",
-                "mode: ENFORCE", "wait: 120s", "fail-on-email-error: false",
-                "escalate-high-risk-async-to-sync: false");
+        assertThat(yml).contains("base-url: ${CONTEXA_DEDICATED_LLM_URL:http://127.0.0.1:18100}/v1", "priority: openai",
+                "model: contexa-l1", "model: bge-m3", "open-in-view: false",
+                "mode: ENFORCE", "fail-on-email-error: false", "escalate-high-risk-async-to-sync: false");
+        String ollama = new ClassPathResource("application-ollama.yml").getContentAsString(StandardCharsets.UTF_8);
+        assertThat(ollama).contains("base-url: ${OLLAMA_BASE_URL:http://localhost:11434}", "priority: ollama",
+                "model: ${OLLAMA_CHAT_MODEL:qwen3:8b}", "context-length: 8192", "provider-call-timeout-ms: 120000", "llm-ms: 120000",
+                "timeout-ms: 120000", "wait: 120s");
     }
 
     @Test

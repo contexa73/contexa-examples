@@ -15,9 +15,10 @@ cd contexa-example-legacy-system/start
 ## 1. 의존성 추가: `build.gradle`
 
 ```groovy
-implementation 'ai.ctxa:spring-boot-starter-contexa:0.3.0'
+implementation 'ai.ctxa:spring-boot-starter-contexa:0.4.0'
 implementation 'org.springframework.boot:spring-boot-starter-security'
 implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
+implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
 implementation 'org.springframework.ai:spring-ai-starter-vector-store-pgvector'
 runtimeOnly 'org.postgresql:postgresql'
@@ -66,5 +67,5 @@ ContexaBridge.signedOut(request, userSession.getUserId());
 <script src="/js/contexa-mfa-sdk.js"></script>
 ```
 
-PostgreSQL과 Ollama를 준비하고([준비 사항](../../README.md#what-you-need)) 다시 실행합니다. 요청마다 로그에 `[Contexa][Decision]`
+PostgreSQL과 Contexa 모델을 준비하고([준비 사항](../../README.md#what-you-need)) 다시 실행합니다. 요청마다 로그에 `[Contexa][Decision]`
 기록이 표시되고, 관리 콘솔(`/contexa/admin`)에서 판정 기록을 확인할 수 있습니다.

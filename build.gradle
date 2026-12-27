@@ -40,6 +40,8 @@ subprojects {
         // The starter does not bring Spring Security: an application that turns Contexa on declares it.
         implementation 'org.springframework.boot:spring-boot-starter-security'
         implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
+        // The server of the Contexa model speaks the OpenAI API; Ollama serves the embeddings.
+        implementation 'org.springframework.ai:spring-ai-starter-model-openai'
         implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
         implementation 'org.springframework.ai:spring-ai-starter-vector-store-pgvector'
         implementation 'org.springframework.boot:spring-boot-starter-webmvc'

@@ -13,7 +13,7 @@ two-node distributed cloud stack and a legacy system that keeps its own login. E
 | `contexa-example-identity-oauth2` | 8089 | `ENFORCE` | Contexa | Stateless OAuth2 JWT Bearer authentication + `@Protectable` enforcement |
 | `contexa-example-legacy-system` | 9090 | `SHADOW` | The application | Legacy login kept untouched (`SANDBOX` + `ContexaSubjectResolver`); switch 1 line to `ENFORCE` for live `/contexa/step-up` |
 | `contexa-example-documents` | 8084 | `ENFORCE` | The application | A document application in Korean and English (`SANDBOX`): the same downloads without a control, with a threshold rule and with Contexa, async and sync decisions, business records, release of a block, an AI agent |
-| `contexa-example-cloud` | 8090 | `ENFORCE` | Contexa | Two-node distributed cluster (Nginx + PostgreSQL/pgvector + Redis + Kafka KRaft + Mailpit), `ollama`/`anthropic` profiles, and 3 auth DSL profiles |
+| `contexa-example-cloud` | 8090 | `ENFORCE` | Contexa | Two-node distributed cluster (Nginx + PostgreSQL/pgvector + Redis + Kafka KRaft + Mailpit), model profiles (the Contexa model, `ollama`, `anthropic`), and 3 auth DSL profiles |
 
 [`contexa-example-connector-github`](contexa-example-connector-github/README.md) is a library, not an application: it turns
 the issues of a GitHub repository into tickets that the decisions weigh, and shows how to connect another system.
@@ -26,17 +26,37 @@ The documentation of every example: <https://docs.ctxa.ai/docs/install/examples.
 |---|---|
 | Java | 21 or later |
 | PostgreSQL | 15 or later, with the `vector` extension (pgvector) |
-| Ollama | with the models `qwen3:8b` (decisions) and `mxbai-embed-large` (past decision records) |
+| The Contexa model | [contexa/contexa-community-4b](https://huggingface.co/contexa/contexa-community-4b), the model Contexa publishes for its decisions. It runs on an NVIDIA graphics card of 8 GB or more |
+
+### The Contexa model
+
+The [Contexa CLI](https://docs.ctxa.ai/en/docs/install/installation-guide#cli-model) installs the model with its server and the
+Ollama that serves the embeddings, once for all examples. Run it in the folder of any Spring Boot application of yours;
+in an empty folder, `contexa init` makes a sample application first.
+
+```bash
+contexa model install
+docker exec contexa-local-ollama-cpu ollama pull bge-m3   # the embedding model of the examples; ends at once if it is there
+```
+
+The examples expect the model server at `http://127.0.0.1:18100` and the embeddings at `http://127.0.0.1:52434`, where the
+CLI starts them. Two variables name other addresses: `CONTEXA_DEDICATED_LLM_URL`, for example for a model server on another
+computer, and `CONTEXA_OLLAMA_EMBEDDING_BASE_URL`.
+
+**On a card of 16 GB or more** the CLI takes the embeddings from the Ollama at port `11434`. Pull `bge-m3` there and set
+`CONTEXA_OLLAMA_EMBEDDING_BASE_URL=http://127.0.0.1:11434`.
+
+**Without such a graphics card**, start an example with the profile `ollama`. It takes a general model from an Ollama at
+`http://localhost:11434` (`OLLAMA_BASE_URL`), which decides more slowly:
 
 ```bash
 ollama pull qwen3:8b
 ollama pull mxbai-embed-large
+./gradlew :contexa-example-quickstart:bootRun --args="--spring.profiles.active=ollama"
 ```
 
-The examples use Ollama so that they run on any computer that can hold these models. For an application of your own on a
-computer with an NVIDIA graphics card of 8 GB or more, `contexa model install` installs the model Contexa publishes for its
-decisions, [contexa/contexa-community-4b](https://huggingface.co/contexa/contexa-community-4b)
-([how](https://docs.ctxa.ai/en/docs/install/installation-guide#cli-model)).
+On a Mac with Apple Silicon and 16 GB, `contexa model install` puts the Contexa model into Ollama. Use the same profile with
+`OLLAMA_CHAT_MODEL=contexa-l1`.
 
 ### The Contexa database
 
@@ -64,10 +84,9 @@ runs on Spring Boot 4.x and Spring AI 2.1.
 ./gradlew :contexa-example-quickstart:bootRun
 ```
 
-Replace the module name with any of the nine (for `contexa-example-cloud`, build the boot JAR and launch with Docker Compose; see its README). The Ollama address defaults to `http://localhost:11434`; set
-`OLLAMA_BASE_URL` to use another one (it applies to both chat and embedding requests). A local 8B model answers slower
-than a hosted one, so every example sets the Ollama context length to `8192` and raises the provider call, Layer 1,
-Layer 2, and synchronous `@Protectable` decision-wait timeouts to `120` seconds (`120000` ms / `120s`).
+Replace the module name with any of the nine (for `contexa-example-cloud`, build the boot JAR and launch with Docker Compose; see its README). Each example keeps its model settings in
+`application.yml`, and those of the profile `ollama` in `application-ollama.yml`. The profile also raises the time limits of
+a decision to 120 seconds, because a general 8B model takes longer than the Contexa model.
 
 ### Local values only
 
@@ -137,13 +156,13 @@ watch these four `[Contexa]` log prefixes in the server console:
   [`start`](contexa-example-legacy-system/start/README.md)); switch `mode: ENFORCE` to see live `CHALLENGE` redirect to `/contexa/step-up`,
   enter the `[StepUp][OTT]` code from the server console, and verify access is restored.
 - **documents** — <http://localhost:8084>, accounts `engineer` and `lead` with the password `1111`. Work that continues while a
-  leak is cut, the release of a block, async and sync decisions, an approval that changes a decision and an AI agent:
+  leak is cut, the release of a block, async and sync decisions, business records and an AI agent:
   see its [README](contexa-example-documents/README.md) ([한국어](contexa-example-documents/README.ko.md)).
 - **cloud** — build with `./gradlew :contexa-example-cloud:bootJar` and run `docker compose up -d --build` inside
   `contexa-example-cloud/`. Open <http://localhost:8090> (`admin` / `1111`) and check OTT codes in Mailpit at
   <http://localhost:8025>. Exercises `distributed` mode across two nodes (`app-1`, `app-2`) behind Nginx with
   `X-Contexa-Node`, cross-node Passkey registration (`app-1` -> `app-2`), `@Protectable` (`/api/reports`, `/api/transfers`),
-  optional `anthropic` LLM profile, and switchable auth DSL profiles (`cloud-oauth2-mfa`, `cloud-session`, `cloud-hybrid`).
+  optional `ollama` and `anthropic` model profiles, and switchable auth DSL profiles (`cloud-oauth2-mfa`, `cloud-session`, `cloud-hybrid`).
 
 ## Troubleshooting
 
@@ -154,7 +173,9 @@ watch these four `[Contexa]` log prefixes in the server console:
   `pgvector/pgvector:pg16` (or newer) image or install the `pgvector` package on PostgreSQL.
 - **One-time code (OTT) email not received in MFA examples**: no mail server is required locally. Look for the
   `[OTT]` log line in the running terminal output and enter that code on the verification page.
-- **Slow first Ollama response**: the first request loads `qwen3:8b` into memory. Make sure both `qwen3:8b` and
+- **No decision, or an error about the model server**: run `contexa model verify` and `docker ps`. The containers
+  `contexa-local-vllm` has to be running, and the Ollama of the embeddings has to have `bge-m3`.
+- **Profile `ollama`, slow first response**: the first request loads `qwen3:8b` into memory. Make sure both `qwen3:8b` and
   `mxbai-embed-large` are pulled (`ollama list`) and Ollama is reachable at `OLLAMA_BASE_URL`.
 - **Running multiple examples**: give each example a separate PostgreSQL database (`CONTEXA_DB_URL`) so sample tables
   and policies do not collide across examples.
@@ -178,3 +199,7 @@ To run an example with the current Contexa sources instead of the release, clone
 # if using contexa's docker-compose.yml, set CONTEXA_DB_PASSWORD to match)
 ./gradlew build
 ```
+
+## License
+
+[Apache License 2.0](LICENSE)

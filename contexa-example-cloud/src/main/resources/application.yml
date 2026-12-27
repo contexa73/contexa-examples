@@ -26,17 +26,14 @@ spring:
     port: ${MAIL_PORT:1025}
   ai:
     model:
-      chat: ollama
+      chat: openai
       embedding: ollama
-      # Disable unused OpenAI modalities included by spring-ai-starter-model-openai
-      # so the default ollama profile starts without OPENAI_API_KEY.
+      # Only the chat model of spring-ai-starter-model-openai is used.
       image: none
       moderation: none
       audio:
         speech: none
         transcription: none
-    ollama:
-      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
 
 contexa:
   infrastructure:
@@ -55,22 +52,15 @@ contexa:
   llm:
     selection:
       chat:
-        priority: ollama
+        mode: dynamic-priority
+        priority: openai
       embedding:
+        mode: fixed
         priority: ollama
-    model-capabilities:
-      ollama:
-        context-length: 8192
   security:
     zerotrust:
       # ENFORCE actively applies real AI decisions to @Protectable endpoints.
       mode: ENFORCE
-      agent:
-        flight:
-          wait: 120s
-    plane:
-      llm-timeout:
-        provider-call-timeout-ms: 120000
     tiered:
       security:
         trusted-proxies:
@@ -78,11 +68,6 @@ contexa:
           - 172.16.0.0/12
           - 192.168.0.0/16
           - 10.0.0.0/8
-      layer1:
-        timeout:
-          llm-ms: 120000
-      layer2:
-        timeout-ms: 120000
     evidence:
       signing:
         # Local example key only. Set CONTEXA_EVIDENCE_KEY (Base64, 32 bytes or more) outside local runs.
@@ -128,19 +113,48 @@ management:
         enabled: true
 
 ---
-# Register Contexa's dedicated Ollama chat/embedding runtime only when the 'anthropic' profile is inactive.
+# The model Contexa publishes for its decisions, on the server that contexa model install starts. The 'anthropic' profile
+# uses hosted models instead; the 'ollama' profile (application-ollama.yml) a model in Ollama.
 spring:
   config:
     activate:
       on-profile: "!anthropic"
+  ai:
+    openai:
+      # The server of the model Contexa publishes for its decisions (contexa model install). It speaks the OpenAI API and
+      # checks no key.
+      base-url: ${CONTEXA_DEDICATED_LLM_URL:http://127.0.0.1:18100}/v1
+      api-key: ${CONTEXA_DEDICATED_LLM_API_KEY:contexa-local}
+      chat:
+        options:
+          model: contexa-l1
 
 contexa:
   llm:
-    chat:
-      ollama:
-        base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-        model: qwen3:8b
-        keep-alive: 30m
+    model-capabilities:
+      openai:
+        max-completion-token-patterns: contexa-.*
+    gate:
+      servers:
+        contexa-model:
+          base-url: ${CONTEXA_DEDICATED_LLM_URL:http://127.0.0.1:18100}/v1
+          max-concurrent: 4
+          one-model-at-a-time: false
     embedding:
       ollama:
-        model: mxbai-embed-large
+        # The Ollama that contexa model install starts for the embeddings.
+        dedicated-runtime-enabled: true
+        base-url: ${CONTEXA_OLLAMA_EMBEDDING_BASE_URL:http://127.0.0.1:52434}
+        model: bge-m3
+  security:
+    tiered:
+      llm:
+        layer1:
+          model: contexa-l1
+        layer2:
+          model: contexa-l1
+      layer1:
+        # Sent empty: the model server takes a reasoning effort as the request to think before the answer.
+        open-ai-reasoning-effort: ''
+      layer2:
+        open-ai-reasoning-effort: ''
