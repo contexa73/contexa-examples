@@ -29,6 +29,11 @@ ollama pull qwen3:8b
 ollama pull mxbai-embed-large
 ```
 
+The examples use Ollama so that they run on any computer that can hold these models. For an application of your own on a
+computer with an NVIDIA graphics card of 8 GB or more, `contexa model install` installs the model Contexa publishes for its
+decisions, [contexa/contexa-community-4b](https://huggingface.co/contexa/contexa-community-4b)
+([how](https://docs.ctxa.ai/en/docs/install/installation-guide#cli-model)).
+
 ### The Contexa database
 
 Every example keeps Contexa's data in a dedicated PostgreSQL database. By default it is
@@ -46,7 +51,7 @@ Contexa creates its tables and default data there. Give each example its own dat
 
 ### The Contexa starter
 
-The modules depend on `ai.ctxa:spring-boot-starter-contexa:0.3.0` from Maven Central (the root `build.gradle`), which
+The modules depend on `ai.ctxa:spring-boot-starter-contexa:0.4.0` from Maven Central (the root `build.gradle`), which
 runs on Spring Boot 4.x and Spring AI 2.1.
 
 ## Running an example

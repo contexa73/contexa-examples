@@ -1,4 +1,4 @@
-// Shared dependencies (spring-boot-starter-contexa:0.3.0, security, ollama, pgvector, webmvc,
+// Shared dependencies (spring-boot-starter-contexa:0.4.0, security, ollama, pgvector, webmvc,
 // data-jpa, postgresql, lombok, spring-ai-bom:2.1.0, and test starter) are declared in the root build.gradle.
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
