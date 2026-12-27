@@ -75,6 +75,7 @@ class DocumentsContractTest {
         assertThat(design.getAttribute("ctxa.context.resourceScope")).isEqualTo("projectKey=HX-310");
         assertThat(design.getAttribute("ctxa.context.resourceCategory")).isEqualTo("PROJECT_DOCUMENTS");
         assertThat(design.getAttribute("ctxa.context.isSensitiveResource")).isEqualTo(false);
+        assertThat(design.getAttribute("ctxa.context.requestItems")).isEqualTo(1);
 
         MockHttpServletRequest hr = new MockHttpServletRequest();
         RequestFacts.document(hr, HR);

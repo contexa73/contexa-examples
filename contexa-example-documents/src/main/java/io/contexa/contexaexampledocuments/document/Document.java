@@ -14,7 +14,12 @@ public record Document(int no, String projectKey, String groupKey, String titleK
 
     /** Who the document belongs to in this application's records: its project, or the HR Division. */
     public String scope() {
-        return HR.equals(groupKey) ? "department=HR-DIVISION" : "projectKey=" + projectKey;
+        return (HR.equals(groupKey) ? "department=" : "projectKey=") + owner();
+    }
+
+    /** The target that assignments, approvals and tickets name for the document. */
+    public String owner() {
+        return HR.equals(groupKey) ? "HR-DIVISION" : projectKey;
     }
 
     /** The kind of document the company's rules are written for. */

@@ -12,6 +12,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DocumentArchiveTest {
 
@@ -27,7 +28,8 @@ class DocumentArchiveTest {
                 new ArchiveProperties(DataSize.ofMegabytes(1), DataSize.ofGigabytes(1)));
         ByteArrayOutputStream file = new ByteArrayOutputStream();
         AtomicLong sent = new AtomicLong();
-        archive.writeTo(file, sent::set);
+        List<Document> delivered = new ArrayList<>();
+        archive.writeTo(file, sent::set, delivered::add);
 
         List<String> names = new ArrayList<>();
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(file.toByteArray()))) {
@@ -39,5 +41,22 @@ class DocumentArchiveTest {
         assertThat(names).containsExactly("31.pdf", "31-scan.bmp", "32.pdf", "32-scan.bmp");
         assertThat(sent.get()).isPositive().isLessThanOrEqualTo(archive.expectedBytes());
         assertThat(archive.expectedBytes()).isBetween(1_000_000L, 1_060_000L);
+        assertThat(delivered).isEqualTo(DOCUMENTS);
+    }
+
+    @Test
+    void archiveCutDuringATransferReportsOnlyTheDocumentsHandedOver() {
+        DocumentArchive archive = new DocumentArchive(DOCUMENTS,
+                new ArchiveProperties(DataSize.ofMegabytes(1), DataSize.ofGigabytes(1)));
+        long firstDocument = archive.expectedBytes() / DOCUMENTS.size();
+        List<Document> delivered = new ArrayList<>();
+
+        assertThatThrownBy(() -> archive.writeTo(new ByteArrayOutputStream(), sent -> {
+            if (sent > firstDocument) {
+                throw new IllegalStateException("cut");
+            }
+        }, delivered::add)).hasMessage("cut");
+
+        assertThat(delivered).containsExactly(DOCUMENTS.getFirst());
     }
 }

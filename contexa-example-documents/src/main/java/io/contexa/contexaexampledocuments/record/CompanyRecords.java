@@ -4,6 +4,8 @@ import io.contexa.contexacore.autonomous.company.CompanyRecordKind;
 import io.contexa.contexacore.autonomous.company.CompanyRecordSet;
 import io.contexa.contexacore.autonomous.company.CompanyRecordStore;
 import io.contexa.contexaexampledocuments.account.AccountRepository;
+import io.contexa.contexaexampledocuments.document.DocumentDelivered;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -26,11 +29,14 @@ public class CompanyRecords {
     private final CompanyRecordStore store;
     private final RecordRepository records;
     private final AccountRepository accounts;
+    private final boolean ticketsConnected;
 
-    CompanyRecords(CompanyRecordStore store, RecordRepository records, AccountRepository accounts) {
+    CompanyRecords(CompanyRecordStore store, RecordRepository records, AccountRepository accounts,
+                   @Value("${example.tickets.source:}") String ticketSource) {
         this.store = store;
         this.records = records;
         this.accounts = accounts;
+        this.ticketsConnected = !ticketSource.isBlank();
     }
 
     /** Puts every record; a record put again replaces the one with its key, and one no longer held here is removed. */
@@ -46,11 +52,12 @@ public class CompanyRecords {
                 .map(approval -> new CompanyRecordSet.Approval(approval.id(), approval.requester(), approval.approver(),
                         approval.target(), purpose(approval), List.of("READ", "EXPORT"), approval.maxItems(), approval.status(),
                         ApprovalRequest.APPROVED.equals(approval.status()) ? approval.decidedAt() : null,
-                        approval.validUntil(), approval.decidedAt(), false,
+                        approval.validUntil(), approval.decidedAt(), ApprovalRequest.APPROVED.equals(approval.status()),
                         SOURCE, approval.decidedAt())).toList();
         removeOthers(approvals);
         store.put(null, new CompanyRecordSet(people, List.of("ASSIGNMENT", "APPROVAL"), assignments, approvals, null,
-                null, null, null, null, CompanyRule.ALL.stream().map(CompanyRule::toPolicy).toList(), officeNetworks()), SOURCE, Instant.now());
+                null, null, null, null, CompanyRule.ALL.stream().map(rule -> rule.toPolicy(ticketsConnected)).toList(),
+                officeNetworks()), SOURCE, Instant.now());
     }
 
     /** The database of this example starts again with the application, while Contexa keeps the records it was given. */
@@ -62,6 +69,15 @@ public class CompanyRecords {
         if (!gone.isEmpty()) {
             store.delete(null, CompanyRecordKind.APPROVAL, gone);
         }
+    }
+
+    /** Reports a delivered document, which Contexa counts against the item limit of an approval for its target. */
+    @EventListener
+    void delivered(DocumentDelivered delivery) {
+        CompanyRecordSet.Usage usage = new CompanyRecordSet.Usage(UUID.randomUUID().toString(), delivery.accountId(),
+                delivery.document().owner(), 1, Instant.now());
+        store.put(null, new CompanyRecordSet(null, null, null, null, null, null, null, null, List.of(usage), null, null),
+                SOURCE, usage.at());
     }
 
     private static String purpose(ApprovalRequest approval) {
