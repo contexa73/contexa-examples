@@ -15,7 +15,7 @@ cd contexa-example-legacy-system/start
 ## 1. 의존성 추가: `build.gradle`
 
 ```groovy
-implementation 'ai.ctxa:spring-boot-starter-contexa:0.4.0'
+implementation 'ai.ctxa:spring-boot-starter-contexa:0.5.0'
 implementation 'org.springframework.boot:spring-boot-starter-security'
 implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
 implementation 'org.springframework.ai:spring-ai-starter-model-openai'
