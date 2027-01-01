@@ -25,22 +25,32 @@ The tickets are kept in the Contexa database. When you stop using the connector,
 > Anyone who can add labels in the repository can approve a ticket. Use a repository in which only approvers have the
 > triage role or higher.
 
+> The approver has to be someone other than the assignee. Contexa compares the two and does not accept a ticket that the
+> employee approved: it is listed with the records, but it covers no request.
+
 ## Try it with the document example
 
+You need **two GitHub accounts**: your own for the employee, and a second one for the project lead who approves.
+
 1. Create a private repository and copy [`issue-form/contexa-ticket.yml`](issue-form/contexa-ticket.yml) to its
-   `.github/ISSUE_TEMPLATE/` folder. Create the labels `contexa-ticket` and `approved`.
+   `.github/ISSUE_TEMPLATE/` folder. Create the labels `contexa-ticket` and `approved`. Invite the account of the lead
+   under **Settings > Collaborators** and accept the invitation with it.
 2. Create a fine-grained token for that repository only, with **Issues: Read** (**Read and write** if decisions are to be
    written as comments), and put it in the environment variable `CONTEXA_CONNECTOR_GITHUB_TOKEN`.
-3. Start the document example with the connector:
+3. Start the document example with the connector. `accounts` names both people:
 
    ```bash
-   ./gradlew -PgithubTickets :contexa-example-documents:bootRun --args="--contexa.connector.github.repository=your-name/your-tickets --contexa.connector.github.accounts.[your-login]=engineer"
+   ./gradlew -PgithubTickets :contexa-example-documents:bootRun --args="--contexa.connector.github.repository=your-name/your-tickets --contexa.connector.github.accounts.[your-login]=engineer --contexa.connector.github.accounts.[login-of-the-lead]=lead"
    ```
 
-4. Open an issue with the form: target `HX-200`, a last day in the future, yourself as the assignee. Sign in as
-   `engineer` and download document 21: nobody approved the issue, so nothing covers the request yet.
-5. Add the label `approved`. Within 30 seconds the ticket is in **Business records**. Choose "Reset decision" and
-   download document 21 again.
+4. With your own account, open an issue with the form: target `HX-200`, a last day in the future, yourself as the
+   assignee. Sign in to the example as `engineer` and download document 21: nobody approved the issue, so nothing covers
+   the request yet.
+5. With the account of the lead, add the label `approved` to the issue. Within 30 seconds the ticket is in
+   **Business records**.
+6. Choose "Reset decision" and download document 21 again. If the first request blocked the account, release it in the
+   console instead, as in
+   [section 2 of the document example](../contexa-example-documents/README.md#2-an-administrator-releases-the-account).
 
 ## Use it in your own application
 
@@ -56,6 +66,7 @@ contexa:
       kind: CHANGE            # the kind of ticket your company rules name
       accounts:
         "[octocat]": engineer # GitHub login: account of your application
+        "[monalisa]": lead    # the approvers as well
       notice-issue: 1         # optional: the issue that receives the decisions
 ```
 

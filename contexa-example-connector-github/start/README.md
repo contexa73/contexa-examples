@@ -27,10 +27,11 @@ From the folder of `contexa-examples`:
 
 ```bash
 ./gradlew --include-build contexa-example-connector-github/start -Pconnector=com.example:my-connector \
-  :contexa-example-documents:bootRun --args="--contexa.connector.github.repository=your-name/your-tickets --contexa.connector.github.accounts.[your-login]=engineer"
+  :contexa-example-documents:bootRun --args="--contexa.connector.github.repository=your-name/your-tickets --contexa.connector.github.accounts.[your-login]=engineer --contexa.connector.github.accounts.[login-of-the-lead]=lead"
 ```
 
-The issues and the token are described in the [README of the finished connector](../README.md#try-it-with-the-document-example).
+The issues, the token and the two GitHub accounts it takes (the employee and the lead who approves) are described in the
+[README of the finished connector](../README.md#try-it-with-the-document-example).
 
 ## Publish it as your own
 

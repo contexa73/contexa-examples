@@ -127,7 +127,7 @@ class ExampleToolsController {
         if (items < 1 || items > 1000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return agent.run(account.id(), items, controls.of(account.id()).name());
+        return agent.run(account.id(), items, controls.of(account.id()).forAgent().name());
     }
 
     private void reset(Account account, HttpServletRequest request) {

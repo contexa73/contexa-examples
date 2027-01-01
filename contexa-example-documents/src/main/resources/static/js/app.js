@@ -174,8 +174,9 @@
     function shell(content) {
         const x = t();
         const links = Object.keys(VIEWS).map(name => `<a href="/${name}" data-v="${name}"${view() === name ? ' aria-current="page"' : ''}>${x[name === 'documents' ? 'docs' : name]}</a>`).join('');
-        const mode = contexa() ? 'CONTEXA' : state.control;
-        const controls = Object.entries(x.controls).map(([key, label]) => `<button data-c="${key === 'CONTEXA' ? 'CONTEXA_ASYNC' : key}" class="${key === 'CONTEXA' ? 'cx' : ''}" ${pressed(mode === key)} ${locked() ? 'disabled' : ''}>${label}</button>`).join('');
+        const agents = view() === 'agent'; // the threshold rule counts downloads of the employee, not of an agent
+        const mode = contexa() ? 'CONTEXA' : agents ? 'NONE' : state.control;
+        const controls = Object.entries(x.controls).filter(([key]) => !agents || key !== 'THRESHOLD').map(([key, label]) => `<button data-c="${key === 'CONTEXA' ? 'CONTEXA_ASYNC' : key}" class="${key === 'CONTEXA' ? 'cx' : ''}" ${pressed(mode === key)} ${locked() ? 'disabled' : ''}>${label}</button>`).join('');
         const modes = contexa() ? `<div class="pick mode">${Object.entries(x.modes).map(([key, label]) => `<button data-c="${key}" ${pressed(state.control === key)} ${locked() ? 'disabled' : ''}>${label}</button>`).join('')}</div>` : '';
         return `<div class="fr"><aside class="side"><h2>${x.title}</h2><nav>${links}<a class="con" href="/contexa/admin" target="_blank" rel="noopener">${x.console}<span aria-hidden="true">&#8599;</span></a></nav>
             <div class="me"><b>${x.roles[state.user.role]}</b><code>${esc(state.user.id)}</code><form action="/logout" method="post"><input type="hidden" name="_csrf" value="${csrf.content}"><button>${x.out}</button></form></div></aside>
