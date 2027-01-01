@@ -13,5 +13,10 @@ public enum ControlMode {
     CONTEXA_ASYNC,
 
     /** {@code @Protectable(sync = true)}: the model decides before the request runs. */
-    CONTEXA_SYNC
+    CONTEXA_SYNC;
+
+    /** The control an agent of the account goes through: the threshold rule counts downloads of the employee only. */
+    public ControlMode forAgent() {
+        return this == THRESHOLD ? NONE : this;
+    }
 }

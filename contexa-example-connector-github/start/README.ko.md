@@ -27,9 +27,11 @@ cd contexa-example-connector-github/start
 
 ```bash
 ./gradlew --include-build contexa-example-connector-github/start -Pconnector=com.example:my-connector \
-  :contexa-example-documents:bootRun --args="--contexa.connector.github.repository=your-name/your-tickets --contexa.connector.github.accounts.[your-login]=engineer"
+  :contexa-example-documents:bootRun --args="--contexa.connector.github.repository=your-name/your-tickets --contexa.connector.github.accounts.[your-login]=engineer --contexa.connector.github.accounts.[login-of-the-lead]=lead"
 ```
 
+GitHub 계정이 두 개 필요합니다. 하나는 티켓을 요청하는 직원, 다른 하나는 승인하는 책임자의 계정입니다.
+직원 본인이 승인한 티켓은 승인으로 인정되지 않습니다.
 이슈와 토큰의 준비 방법은 [완성된 연동 모듈의 안내](../README.md#try-it-with-the-document-example)에 있습니다.
 
 ## 본인 이름으로 공개
