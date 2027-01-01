@@ -15,7 +15,7 @@ Open <http://localhost:9090/legacy/login>, sign in as `kim_manager` / `manager12
 ## 1. Dependencies: `build.gradle`
 
 ```groovy
-implementation 'ai.ctxa:spring-boot-starter-contexa:0.5.0'
+implementation 'ai.ctxa:spring-boot-starter-contexa:0.6.0'
 implementation 'org.springframework.boot:spring-boot-starter-security'
 implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
 implementation 'org.springframework.ai:spring-ai-starter-model-openai'
